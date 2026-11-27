@@ -375,6 +375,12 @@ input,textarea,select{font:inherit;color:inherit}
 .drawer input,.drawer select,.drawer textarea{width:100%;background:var(--ink2);border:1px solid var(--line2);
   border-radius:10px;padding:9px 11px;font-size:13px;outline:none;color:var(--text)}
 .drawer input:focus,.drawer select:focus,.drawer textarea:focus{border-color:rgba(255,176,32,.55)}
+body.linking::after{content:'Отпусти на другой соте';position:fixed;left:50%;bottom:calc(100px + var(--safe-b));
+  transform:translateX(-50%);background:#14171F;border:1px solid #2A2F3B;color:#E8EAF0;font-size:12px;
+  padding:8px 14px;border-radius:999px;z-index:200;pointer-events:none}
+body.linking .tile{touch-action:none}
+.tile.link-src .hex{box-shadow:0 0 0 2px #F2A03D,0 0 26px rgba(242,160,61,.4)}
+.tile.link-dst .hex{box-shadow:0 0 0 2px #4ADE80,0 0 26px rgba(74,222,128,.35)}
 .dr-sect{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--muted2);padding:14px 14px 8px;border-top:1px solid var(--line)}
 .rule{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rule-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
@@ -2221,7 +2227,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
         <button class="btn ghost" id="socDone">Закрыть</button>
       </div>`);
     $('#socDone').onclick = closeSheet;
-    const tabs = [['catalog','Каталог'],['projects','Проекты'],['import','Импорт'],['profile','Профиль']];
+    const tabs = [['feed','Лента'],['catalog','Каталог'],['projects','Проекты'],['import','Импорт'],['profile','Профиль']];
     const bar = $('#socTabs');
     tabs.forEach(([k,label])=>{
       const b = document.createElement('button');
@@ -2230,7 +2236,8 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       b.onclick = ()=> openCommunity(k);
       bar.appendChild(b);
     });
-    ({catalog:tabCatalog, projects:tabProjects, import:tabImport, profile:tabProfile}[tab] || tabCatalog)();
+    const route = {feed:()=> window.SotaFeed && window.SotaFeed.render(), catalog:tabCatalog, projects:tabProjects, import:tabImport, profile:tabProfile}[tab] || tabCatalog;
+    route();
   }
 
   async function tabCatalog(){
@@ -2422,8 +2429,10 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
 
   window.addEventListener('hashchange', handleHash);
 
+  window.SotaShare = { install: installPayload, b64e, b64d, parse: parseInput };
+
   const socBtn = document.getElementById('socBtn');
-  if(socBtn) socBtn.onclick = ()=> openCommunity('catalog');
+  if(socBtn) socBtn.onclick = ()=> openCommunity('feed');
 })();
 </script>
 <script>
@@ -2552,8 +2561,208 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     rules = (await Store.meta('rules', [])) || [];
     renderRules();
   })();
+  window.SotaRules = { add(r){ rules.push(r); save(); renderRules(); }, list:()=>rules };
   window.renderRules = renderRules;
   window.linkHelp = linkHelp;
+})();
+</script>
+
+<script>
+/* ================= ЛЕНТА СООБЩЕСТВА (GitHub Issues как база) ================= */
+(function(){
+  const REPO = 'r1aven15/sota';
+  const LABEL = 'сота';
+  const api = p => 'https://api.github.com/repos/' + REPO + p;
+
+  function parsePost(it){
+    const body = it.body || '';
+    const m = body.match(/PAYLOAD:([A-Za-z0-9\-_=]+)/);
+    let payload = null;
+    if(m){ try{ payload = JSON.parse(SotaShare.b64d(m[1])); }catch(e){} }
+    const desc = body.replace(/PAYLOAD:[A-Za-z0-9\-_=]+/,'').replace(/^[\s\-—]+/,'').trim();
+    return {payload, desc};
+  }
+
+  async function render(){
+    const body = document.getElementById('socBody');
+    if(!body) return;
+    body.innerHTML = '<p class="lead" style="font-size:13px">Загружаю ленту…</p>';
+    let items = [];
+    try{
+      const r = await fetch(api('/issues?labels=' + encodeURIComponent(LABEL) + '&state=all&per_page=30'), {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      items = await r.json();
+    }catch(e){
+      body.innerHTML = '<div class="perm"><div class="p-ic">📡</div><div><b>Лента не отвечает</b><span>GitHub ограничил запросы или нет сети</span></div></div>';
+      return;
+    }
+    const head = '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap">'
+      + '<div style="font-size:12px;color:var(--muted2)">' + items.length + ' постов · лайки и комментарии живут в GitHub</div>'
+      + '<button class="btn primary" id="feedPub">Опубликовать соту</button></div>';
+
+    if(!items.length){
+      body.innerHTML = head + '<div class="perm"><div class="p-ic">🕊</div><div><b>Пока пусто</b><span>Опубликуй первую соту — она появится здесь</span></div></div>';
+    }else{
+      body.innerHTML = head + items.map((it,i)=>{
+        const pp = parsePost(it);
+        const name = (pp.payload && pp.payload.name) || it.title;
+        const icon = (pp.payload && pp.payload.icon) || '🧩';
+        const likes = (it.reactions && it.reactions['+1']) || 0;
+        const comments = it.comments || 0;
+        const author = it.user ? it.user.login : '—';
+        return '<div style="display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)">'
+          + '<div style="font-size:22px;line-height:1">' + esc(icon) + '</div>'
+          + '<div style="flex:1;min-width:0">'
+          + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+          + '<b style="font-size:14px">' + esc(name) + '</b>'
+          + (it.state === 'closed' ? '<span class="chip mint">архив</span>' : '')
+          + '<span style="font-size:11px;color:var(--muted2)">@' + esc(author) + '</span></div>'
+          + '<div style="font-size:12px;color:var(--muted);margin:3px 0 6px">' + esc(pp.desc.slice(0,140)) + '</div>'
+          + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
+          + (pp.payload ? '<button class="btn primary" data-install="' + i + '" style="padding:5px 10px;font-size:11px">Установить</button>' : '')
+          + '<button class="btn ghost" data-go="' + i + '" style="padding:5px 10px;font-size:11px">👍 ' + likes + ' · 💬 ' + comments + '</button>'
+          + '</div></div></div>';
+      }).join('');
+      body.querySelectorAll('[data-install]').forEach(b=> b.onclick = async ()=>{
+        const pp = parsePost(items[+b.dataset.install]);
+        if(!pp.payload){ toast('Пост без кода', 'Тут только текст', '⚠️'); return; }
+        try{ await SotaShare.install(pp.payload); }catch(e){ toast('Не установилось', String(e.message||e), '⚠️'); }
+      });
+      body.querySelectorAll('[data-go]').forEach(b=> b.onclick = ()=> window.open(items[+b.dataset.go].html_url, '_blank'));
+    }
+    const pub = document.getElementById('feedPub');
+    if(pub) pub.onclick = publishSheet;
+  }
+
+  async function publishSheet(){
+    const prof = (await Store.meta('profile', null)) || {name:''};
+    sheet('<h2>Опубликовать соту</h2>'
+      + '<p class="lead">Пост уйдёт в ленту на GitHub. Лайки и комментарии работают через GitHub — для этого нужен аккаунт.</p>'
+      + '<label>Что публикуем</label>'
+      + '<div style="display:grid;gap:6px;max-height:44vh;overflow:auto">'
+      + APPS.map(a=>'<button class="btn ghost" data-pub="' + esc(a.id) + '" style="justify-content:flex-start;text-align:left">' + esc(a.icon||'🧩') + ' ' + esc(a.name) + '</button>').join('')
+      + '</div><div class="acts"><button class="btn ghost" id="pubClose">Закрыть</button></div>');
+    document.getElementById('pubClose').onclick = closeSheet;
+    document.querySelectorAll('[data-pub]').forEach(b=> b.onclick = ()=>{
+      const a = APPS.find(x=>x.id === b.dataset.pub);
+      if(!a) return;
+      const payload = {t:'app', v:1, name:a.name, icon:a.icon||'🧩', desc:a.desc||'', html:a.html||'', author:prof.name || 'Аноним'};
+      let b64 = '';
+      try{ b64 = SotaShare.b64e(JSON.stringify(payload)); }catch(e){ toast('Не собралось', 'Приложение слишком большое', '⚠️'); return; }
+      const issueBody = 'PAYLOAD:' + b64 + '\n\n' + (a.desc || 'Сота для СОТЫ');
+      const url = 'https://github.com/' + REPO + '/issues/new?labels=' + encodeURIComponent(LABEL)
+        + '&title=' + encodeURIComponent((a.icon||'') + ' ' + a.name)
+        + '&body=' + encodeURIComponent(issueBody);
+      window.open(url, '_blank');
+      toast('Почти готово', 'Нажми «Submit new issue» во вкладке GitHub', '📮');
+    });
+  }
+
+  window.SotaFeed = { render };
+})();
+
+/* ================= СОЕДИНЕНИЕ СОТ ПЕРЕТАСКИВАНИЕМ ================= */
+(function(){
+  let src = null, tgt = null, timer = 0, armed = false, justLinked = false;
+
+  function eventsOf(appId){
+    const a = APPS.find(x=>x.id === appId);
+    const code = (a && a.html) || '';
+    const emits = new Set(), listens = new Set();
+    let m;
+    const reE = /Sota\.emit\(\s*['"]([^'"]+)['"]/g;
+    const reO = /Sota\.on\(\s*['"]([^'"]+)['"]/g;
+    while((m = reE.exec(code))) emits.add(m[1]);
+    while((m = reO.exec(code))) listens.add(m[1]);
+    return {emits:[...emits], listens:[...listens]};
+  }
+
+  document.addEventListener('pointerdown', e=>{
+    const tile = e.target.closest && e.target.closest('.tile');
+    if(!tile) return;
+    src = tile; tgt = null; armed = false;
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      if(!src) return;
+      armed = true;
+      document.body.classList.add('linking');
+      src.classList.add('link-src');
+      try{ if(navigator.vibrate) navigator.vibrate(18); }catch(_){}
+    }, 420);
+  }, true);
+
+  document.addEventListener('pointermove', e=>{
+    if(!armed) return;
+    e.preventDefault();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const tile = el && el.closest ? el.closest('.tile') : null;
+    document.querySelectorAll('.tile.link-dst').forEach(t=> t.classList.remove('link-dst'));
+    if(tile && tile !== src){ tile.classList.add('link-dst'); tgt = tile; }
+    else tgt = null;
+  }, {passive:false});
+
+  function stop(){
+    clearTimeout(timer);
+    document.body.classList.remove('linking');
+    document.querySelectorAll('.tile.link-src,.tile.link-dst').forEach(t=> t.classList.remove('link-src','link-dst'));
+  }
+
+  document.addEventListener('pointerup', ()=>{
+    const was = armed, a = src, b = tgt;
+    stop();
+    armed = false; src = null; tgt = null;
+    if(was){
+      justLinked = true;
+      setTimeout(()=>{ justLinked = false; }, 350);
+      if(a && b) connectSheet(a.dataset.id, b.dataset.id);
+    }
+  });
+
+  document.addEventListener('pointercancel', ()=>{ stop(); armed = false; src = null; tgt = null; });
+  document.addEventListener('click', e=>{ if(justLinked){ e.stopPropagation(); e.preventDefault(); } }, true);
+
+  function connectSheet(aId, bId){
+    const A = APPS.find(x=>x.id === aId), B = APPS.find(x=>x.id === bId);
+    if(!A || !B) return;
+    const ea = eventsOf(aId), eb = eventsOf(bId);
+    const row = (app, ev, other)=> '<button class="btn ghost" data-link="' + esc(app.id) + '|' + esc(ev) + '" '
+      + 'style="justify-content:flex-start;text-align:left;font-size:12px">'
+      + esc(app.icon||'🧩') + ' ' + esc(app.name) + ' → <b>' + esc(ev) + '</b></button>';
+    const listA = ea.emits.map(ev=> row(A, ev, B)).join('');
+    const listB = eb.emits.map(ev=> row(B, ev, A)).join('');
+    const none = '<div class="perm" style="margin:6px 0"><div class="p-ic">🧩</div><div>'
+      + '<b>Эта сота ничего не сообщает</b><span>Она не отправляет события — связать не с чем. Попроси ИИ добавить одну строку.</span></div></div>';
+
+    sheet('<h2>' + esc(A.icon||'') + ' ' + esc(A.name) + ' ↔ ' + esc(B.icon||'') + ' ' + esc(B.name) + '</h2>'
+      + '<p class="lead">Выбери, на что реагировать. Правило сохранится и будет работать как уведомление.</p>'
+      + '<label>' + esc(A.name) + ' сообщает о событиях</label>'
+      + (ea.emits.length ? '<div style="display:grid;gap:6px">' + listA + '</div>' : none)
+      + '<label>' + esc(B.name) + ' сообщает о событиях</label>'
+      + (eb.emits.length ? '<div style="display:grid;gap:6px">' + listB + '</div>' : none)
+      + '<label>Или своё событие</label>'
+      + '<input id="pairEvent" type="text" placeholder="например kopilka.goal">'
+      + '<input id="pairText" type="text" placeholder="текст уведомления: Готово — {sum} ₽">'
+      + '<div class="acts" style="justify-content:space-between;margin-top:16px">'
+      + '<button class="btn ghost" id="pairHelp">Промпт для ИИ</button>'
+      + '<button class="btn primary" id="pairAdd">Добавить связь</button></div>');
+
+    document.getElementById('pairHelp').onclick = ()=>{ closeSheet(); setTimeout(()=> window.linkHelp && window.linkHelp(), 120); };
+    document.getElementById('pairAdd').onclick = ()=>{
+      const ev = (document.getElementById('pairEvent').value || '').trim();
+      const tx = (document.getElementById('pairText').value || '').trim();
+      if(!ev){ toast('Нужно событие', 'Выбери сверху или впиши своё', '⚠️'); return; }
+      window.SotaRules.add({id:'r'+Date.now(), event:ev, action:'notify', appId:'', text:tx || ev});
+      closeSheet();
+      toast('Связь добавлена', ev + ' → уведомление в СОТЕ', '🔗');
+    };
+    document.querySelectorAll('[data-link]').forEach(b=> b.onclick = ()=>{
+      const [appId, ev] = b.dataset.link.split('|');
+      const app = APPS.find(x=>x.id === appId);
+      window.SotaRules.add({id:'r'+Date.now(), event:ev, action:'notify', appId:'', text:(app.icon||'') + ' ' + app.name + ': ' + ev});
+      closeSheet();
+      toast('Связь добавлена', app.name + ' → уведомление', '🔗');
+    });
+  }
 })();
 </script>
 
