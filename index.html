@@ -372,6 +372,15 @@ input,textarea,select{font:inherit;color:inherit}
 .wel .acts{justify-content:center}
 
 /* ============ MOBILE ============ */
+.drawer input,.drawer select,.drawer textarea{width:100%;background:var(--ink2);border:1px solid var(--line2);
+  border-radius:10px;padding:9px 11px;font-size:13px;outline:none;color:var(--text)}
+.drawer input:focus,.drawer select:focus,.drawer textarea:focus{border-color:rgba(255,176,32,.55)}
+.dr-sect{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--muted2);padding:14px 14px 8px;border-top:1px solid var(--line)}
+.rule{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rule-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.rule-x{flex:1;font-size:12px;color:var(--muted2);margin-top:4px}
+.codebox{background:var(--ink2);border:1px solid var(--line2);border-radius:12px;padding:12px;
+  font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow:auto}
 @media (max-width:720px){
   #bar{height:58px;padding:0 12px;gap:8px}
   .word{font-size:14px;letter-spacing:.18em}
@@ -467,6 +476,21 @@ input,textarea,select{font:inherit;color:inherit}
     </button>
   </div>
   <div class="dr-body" id="busList"></div>
+  <div class="dr-sect">СВЯЗИ</div>
+  <div id="rulesList" style="padding:0 14px 8px"></div>
+  <div style="padding:0 14px 18px;display:grid;gap:7px">
+    <input id="ruleEvent" type="text" list="ruleTopics" placeholder="событие, например kopilka.goal">
+    <datalist id="ruleTopics"></datalist>
+    <select id="ruleAct">
+      <option value="notify">Уведомление в СОТЕ</option>
+      <option value="toast">Всплывающее сообщение</option>
+      <option value="open">Открыть приложение</option>
+    </select>
+    <select id="ruleApp"></select>
+    <input id="ruleText" type="text" placeholder="текст: Цель выполнена — {sum} ₽">
+    <button class="btn primary" id="ruleAdd" type="button">Добавить связь</button>
+    <button class="btn" id="ruleHelp" type="button" style="margin-top:2px">Как связать приложения?</button>
+  </div>
 </aside>
 
 <!-- ================= NOTIFICATIONS DRAWER ================= -->
@@ -810,7 +834,8 @@ let zTop = 50;
 const winIcons = {
   min:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>',
   max:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
-  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>'
 };
 
 async function openApp(appId){
@@ -840,6 +865,7 @@ async function openApp(appId){
       <span class="win-dot"></span>
       <span class="win-title">${esc(app.icon||'')} ${esc(app.name)}</span>
       <div class="win-tools">
+        ${isMobile()?`<button class="wbtn back" data-w="back" title="На стол">${winIcons.back}</button>`:''}
         <button class="wbtn" data-w="min" title="Свернуть">${winIcons.min}</button>
         <button class="wbtn" data-w="max" title="Развернуть">${winIcons.max}</button>
         <button class="wbtn x" data-w="close" title="Закрыть">${winIcons.x}</button>
@@ -859,6 +885,8 @@ async function openApp(appId){
   instances.set(iid, inst);
 
   win.querySelector('[data-w=close]').onclick = ()=> closeWin(inst);
+  const bkBtn = win.querySelector('[data-w=back]');
+  if(bkBtn) bkBtn.onclick = ()=> closeWin(inst);
   win.querySelector('[data-w=min]').onclick   = ()=> minimize(inst);
   win.querySelector('[data-w=max]').onclick   = ()=> toggleMax(inst);
   win.addEventListener('pointerdown', ()=> focusWin(inst), true);
@@ -866,6 +894,7 @@ async function openApp(appId){
   makeResizable(win, inst);
   renderDock();
   renderDesk();
+  if(isMobile()){ try{ history.pushState({sotaWin:iid}, ''); }catch(e){} }
 }
 
 function focusWin(inst){
@@ -2397,5 +2426,136 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   if(socBtn) socBtn.onclick = ()=> openCommunity('catalog');
 })();
 </script>
+<script>
+/* ================= СВЯЗИ МЕЖДУ ПРИЛОЖЕНИЯМИ ================= */
+(function(){
+  const ACT_LABEL = {notify:'Уведомление', toast:'Всплывающее', open:'Открыть'};
+  let rules = [];
+
+  function topics(){
+    const set = new Set(['alarm.ring','goal.reached','goal.completed','budget.changed','budget.limit','habits.done','kopilka.goal']);
+    (Bus.hist||[]).forEach(e=>{ if(e && e.topic) set.add(e.topic); });
+    return [...set];
+  }
+
+  function sub(txt, ev){
+    return String(txt||'').replace(/\{(\w+)\}/g, (m,k)=>{
+      const v = ev && ev.payload ? ev.payload[k] : null;
+      return v==null ? m : String(v);
+    });
+  }
+
+  function run(ev){
+    if(!ev || !ev.topic) return;
+    rules.filter(r=>r.event===ev.topic).forEach(r=>{
+      const text = sub(r.text || r.event, ev);
+      const from = ev.from ? ev.from.name : 'Связь';
+      try{
+        if(r.action==='open'){ if(r.appId) openApp(r.appId); }
+        else if(r.action==='toast'){ toast(text, from, '🔗'); }
+        else { Notes.push({icon:'🔔', title:text, text:r.event}); }
+      }catch(e){}
+    });
+  }
+  Bus.onEvent(run);
+
+  function save(){ Store.setMeta('rules', rules); }
+
+  function renderRules(){
+    const box = document.getElementById('rulesList');
+    if(!box) return;
+    box.innerHTML = rules.length ? rules.map(r=>`
+      <div class="rule">
+        <div style="flex:1">
+          <div class="rule-t"><span class="chip honey">${esc(r.event)}</span><span class="bus-arrow">→</span><span class="chip mint">${esc(ACT_LABEL[r.action]||'')}</span></div>
+          <div class="rule-x">${esc(r.text||'')}</div>
+        </div>
+        <button class="wbtn x" data-del="${r.id}" title="Удалить">✕</button>
+      </div>`).join('') : '<div class="bus-empty">Связей пока нет.<br>Правило: <b>когда событие</b> — <b>что сделать</b>.</div>';
+    box.querySelectorAll('[data-del]').forEach(b=> b.onclick = ()=>{
+      rules = rules.filter(x=>x.id!==b.dataset.del); save(); renderRules();
+    });
+    const dl = document.getElementById('ruleTopics');
+    if(dl) dl.innerHTML = topics().map(t=>`<option value="${esc(t)}"></option>`).join('');
+    const sel = document.getElementById('ruleApp');
+    if(sel) sel.innerHTML = '<option value="">— приложение —</option>' + APPS.map(a=>`<option value="${esc(a.id)}">${esc(a.icon||'')} ${esc(a.name)}</option>`).join('');
+  }
+
+  function copyText(t){
+    try{ navigator.clipboard.writeText(t); }catch(e){}
+    const ta = document.getElementById('linkPrompt');
+    if(ta){ ta.select(); try{ document.execCommand('copy'); }catch(e){} }
+  }
+
+  function linkHelp(){
+    const prompt = [
+      'Вот HTML-приложение для среды СОТА (одностраничное, без внешних библиотек).',
+      'Добавь в него связь с другими приложениями через SDK:',
+      "Sota.emit('имя.события', {ключ: значение}) - отправить событие;",
+      "Sota.on('имя.события', payload => { ... }) - подписаться на событие;",
+      "Sota.notify('Заголовок', 'Текст') - уведомление;",
+      "Sota.kv.get('ключ', значение_по_умолчанию) / Sota.kv.set('ключ', значение) - личное хранилище;",
+      "Sota.open('id_приложения') - открыть другое приложение.",
+      '',
+      'Задача: когда накопленная сумма достигает 5000, отправляй событие kopilka.goal с полем sum.',
+      'Верни полный HTML одним файлом, без внешних библиотек, в том же стиле.'
+    ].join('\n');
+    sheet(`
+      <h2>Как связать приложения</h2>
+      <p class="lead">Приложения общаются через шину событий: одно отправляет событие, другое на него реагирует.</p>
+      <label>Способ 1 · без кода</label>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6">Шапка → ⚡ «Шина событий» → блок «Связи»: выбери событие и что сделать. Правило сработает, когда событие придёт.</p>
+      <label>Способ 2 · в коде приложения</label>
+      <div class="codebox">Sota.emit('kopilka.goal', {sum: 5000})  // отправить
+Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать</div>
+      <label>Способ 3 · через ИИ</label>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6">Скопируй промпт и отправь вместе с кодом своего приложения в ChatGPT или Claude.</p>
+      <textarea id="linkPrompt" rows="8" style="width:100%;background:var(--ink2);border:1px solid var(--line2);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;color:var(--text);outline:none"></textarea>
+      <div class="acts">
+        <button class="btn" id="copyPromt">Скопировать промпт</button>
+        <button class="btn primary" id="helpDone">Понятно</button>
+      </div>`);
+    const ta = document.getElementById('linkPrompt');
+    if(ta) ta.value = prompt;
+    const cp = document.getElementById('copyPromt');
+    if(cp) cp.onclick = ()=>{ copyText(prompt); toast('Промпт скопирован', 'Вставь его в ChatGPT вместе с кодом', '📄'); };
+    const dn = document.getElementById('helpDone');
+    if(dn) dn.onclick = ()=> closeSheet();
+  }
+
+  document.addEventListener('click', e=>{
+    const t = e.target;
+    if(t.id === 'ruleAdd'){
+      const ev = (document.getElementById('ruleEvent').value||'').trim();
+      const act = document.getElementById('ruleAct').value;
+      const app = document.getElementById('ruleApp').value;
+      const txt = (document.getElementById('ruleText').value||'').trim();
+      if(!ev){ toast('Нужно событие', 'Например kopilka.goal', '⚠️'); return; }
+      rules.push({id:'r'+Date.now(), event:ev, action:act, appId:act==='open'?app:'', text:txt});
+      save(); renderRules();
+      document.getElementById('ruleEvent').value='';
+      document.getElementById('ruleText').value='';
+      toast('Связь добавлена', ev + ' → ' + (ACT_LABEL[act]||act), '🔗');
+    }
+    if(t.id === 'ruleHelp') linkHelp();
+    if(t.closest && t.closest('[data-open="busDrawer"]')) setTimeout(renderRules, 40);
+  });
+
+  document.addEventListener('change', e=>{
+    if(e.target.id === 'ruleAct'){
+      const sel = document.getElementById('ruleApp');
+      if(sel) sel.style.display = e.target.value === 'open' ? '' : 'none';
+    }
+  });
+
+  (async ()=>{
+    rules = (await Store.meta('rules', [])) || [];
+    renderRules();
+  })();
+  window.renderRules = renderRules;
+  window.linkHelp = linkHelp;
+})();
+</script>
+
 </body>
 </html>
