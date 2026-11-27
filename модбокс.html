@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0c12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ModBox OS</title>
+<style>
+  :root{
+    --bg:#0a0c12; --panel:#12151f; --panel-2:#1a1e2c; --panel-3:#232838;
+    --accent:#7c5cff; --accent-2:#00e0c6; --text:#e8ebf5; --muted:#8b90a5;
+    --danger:#ff5c7c; --radius:16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --wallpaper: radial-gradient(1400px 700px at 15% -10%,#1a1440 0%,#0a0c12 55%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:var(--wallpaper); background-size:cover; background-position:center;
+    color:var(--text); display:flex; flex-direction:column;
+    overflow:hidden; position:fixed; inset:0; width:100%;
+  }
+  
+  /* ===== HEADER ===== */
+  header{
+    display:flex; align-items:center; gap:8px; padding:12px 16px;
+    padding-top: calc(12px + var(--safe-top));
+    background:rgba(18,21,31,.6); backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(124,92,255,.15); z-index:20; flex-shrink:0;
+  }
+  .logo{font-weight:800;font-size:1.1rem;letter-spacing:.5px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    cursor:pointer; user-select:none;
+  }
+  .logo span{font-size:.62rem;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:5px}
+  .spacer{flex:1}
+  .btn{
+    border:none;cursor:pointer;font-family:inherit;font-size:.8rem;font-weight:600;
+    padding:8px 13px;border-radius:10px;color:#fff;transition:.15s;
+    background:linear-gradient(135deg,var(--accent),#5a3fe0);
+    box-shadow:0 4px 14px rgba(124,92,255,.3);
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.ghost{background:var(--panel-2);box-shadow:none;color:var(--muted)}
+  .btn.ghost:active{background:var(--panel-3);color:var(--text)}
+
+  /* ===== DESKTOP ===== */
+  .app{flex:1;display:flex;overflow:hidden;position:relative}
+  .desktop{
+    flex:1;padding:20px;overflow:auto;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
+    gap:16px;align-content:start;
+    padding-bottom: calc(20px + var(--safe-bottom));
+    transition: grid-template-columns .3s;
+  }
+  .desk-icon{
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:12px 6px;border-radius:14px;cursor:pointer;transition:.15s;
+    border:1px solid transparent; user-select:none; position:relative;
+    touch-action: none;
+  }
+  .desk-icon:hover{background:rgba(124,92,255,.1);border-color:rgba(124,92,255,.3)}
+  .desk-icon:active{transform:scale(.95);background:rgba(124,92,255,.2)}
+  .desk-icon .glyph{
+    width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
+    font-size:1.8rem;
+    background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(0,224,198,.12));
+    border:1px solid rgba(124,92,255,.25);
+    box-shadow:0 6px 20px rgba(0,0,0,.3);
+    pointer-events: none;
+  }
+  .desk-icon .label{font-size:.72rem;text-align:center;line-height:1.3;
+    max-width:100px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;color:var(--text); pointer-events: none;}
+  
+  .empty-desk{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 20px;line-height:2}
+  .empty-desk .big{font-size:3rem}
+
+  /* ===== WINDOWS ===== */
+  .win{
+    position:fixed;z-index:30;min-width:340px;min-height:260px;
+    background:var(--panel);border-radius:var(--radius);overflow:hidden;
+    border:1px solid rgba(124,92,255,.3);
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+    display:flex;flex-direction:column;
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .win-head{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:var(--panel-2);cursor:move;user-select:none;
+    border-bottom:1px solid rgba(124,92,255,.15);flex-shrink:0;
+  }
+  .win-head .ic{font-size:1.1rem}
+  .win-head .title{font-weight:600;font-size:.85rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .win-head .wbtn{
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    width:28px;height:28px;border-radius:8px;font-size:.95rem;
+    display:grid;place-items:center;transition:.15s;
+  }
+  .win-head .wbtn.close:hover{background:var(--danger);color:#fff}
+  .win-body{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch; position:relative;}
+  .win-body.no-pad{padding:0; overflow:hidden;}
+  .win-resize{
+    position:absolute;right:0;bottom:0;width:16px;height:16px;
+    cursor:nwse-resize;
+    background:linear-gradient(135deg,transparent 50%,rgba(124,92,255,.5) 50%);
+    border-radius:0 0 16px 0;
+  }
+
+  @media (max-width: 700px){
+    .win{
+      left:0 !important; top:0 !important;
+      width:100vw !important; height:100vh !important;
+      border-radius:0; border:none; animation:slideUp .25s ease;
+    }
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+    .win-head{cursor:default;padding-top:calc(12px + var(--safe-top))}
+    .win-body:not(.no-pad){padding-bottom:calc(16px + var(--safe-bottom))}
+    .win-resize{display:none}
+    .win-head .wbtn.close{width:36px;height:36px;font-size:1.1rem;}
+  }
+
+  /* ===== MODALS & MENUS ===== */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(5,6,10,.85);backdrop-filter:blur(8px);
+    display:none;align-items:center;justify-content:center;z-index:100;
+    padding:16px; 
+    padding-top: calc(24px + var(--safe-top)); 
+    padding-bottom: calc(24px + var(--safe-bottom));
+  }
+  .modal-bg.show{display:flex}
+  
+  .modal{
+    width:min(520px,100%); 
+    max-height: 100%; 
+    overflow-y:auto;
+    background:var(--panel);border-radius:20px;padding:20px;
+    border:1px solid rgba(124,92,255,.3);box-shadow:0 24px 60px rgba(0,0,0,.6);
+    animation:pop .22s ease;
+  }
+  
+  @media (max-width: 700px){
+    .modal-bg{padding: 12px; padding-top: calc(20px + var(--safe-top)); padding-bottom: calc(20px + var(--safe-bottom))}
+    .modal{border-radius:16px; max-height:100%; width:100%;}
+  }
+  
+  .modal h3{font-size:1.15rem;margin-bottom:14px}
+  .modal label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:12px 0 6px}
+  .modal input, .modal textarea, .modal select{
+    width:100%;background:var(--bg);border:1px solid rgba(124,92,255,.25);
+    border-radius:10px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;
+  }
+  .modal input:focus, .modal textarea:focus{border-color:var(--accent)}
+  .modal .row{display:flex;gap:10px}
+  .modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+  
+  .ctx-menu{
+    position:fixed;z-index:2000;background:var(--panel-2);
+    border:1px solid rgba(124,92,255,.3);border-radius:10px;
+    padding:6px;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:.85rem;
+  }
+  .ctx-menu div{padding:10px 14px;border-radius:6px;cursor:pointer; transition:.1s}
+  .ctx-menu div:hover{background:rgba(124,92,255,.2)}
+  .ctx-menu .danger{color:var(--danger)}
+
+  /* ===== TOASTS ===== */
+  .toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:3000;
+    padding-bottom:var(--safe-bottom)}
+  @media (max-width: 700px){ .toasts{left:12px;right:12px;bottom:calc(20px + var(--safe-bottom))} }
+  .toast{
+    background:var(--panel-2);border:1px solid rgba(124,92,255,.4);
+    border-radius:12px;padding:12px 16px;font-size:.85rem;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slideIn .22s ease;
+  }
+  @keyframes slideIn{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+  .toast b{color:var(--accent-2);display:block;font-size:.72rem;text-transform:uppercase;margin-bottom:3px}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(124,92,255,.3);border-radius:8px}
+  
+  @media (max-width: 700px){
+    header{padding:10px 12px;gap:6px;padding-top:calc(10px + var(--safe-top))}
+    .logo{font-size:1rem}
+    .logo span{display:none}
+    .btn{padding:7px 11px;font-size:.75rem}
+    .desktop{padding:14px;grid-template-columns:repeat(4,1fr);gap:10px}
+    .desk-icon{padding:8px 4px}
+    .desk-icon .glyph{width:48px;height:48px;font-size:1.5rem}
+    .desk-icon .label{font-size:.65rem;max-width:70px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" id="logoBtn">ModBox <span>OS</span></div>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="openHtmlFile">📂 HTML</button>
+  <button class="btn ghost" id="settingsBtn">⚙️</button>
+  <button class="btn" id="openAddMod">＋<span class="hide-mob"> Создать</span></button>
+</header>
+
+<div class="app">
+  <div class="desktop" id="desktop"></div>
+</div>
+
+<!-- Модалка: Настройки -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ Настройки</h3>
+    <label>Обои (URL картинки)</label>
+    <input id="setWallpaper" placeholder="https://...">
+    <label>Иконок в ряд</label>
+    <select id="setGrid">
+      <option value="auto-fill">Автоматически</option>
+      <option value="3">3 в ряд</option>
+      <option value="4">4 в ряд</option>
+      <option value="5">5 в ряд</option>
+    </select>
+    <div class="actions">
+      <button class="btn ghost" id="cancelSettings">Отмена</button>
+      <button class="btn" id="saveSettings">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Редактор иконки -->
+<div class="modal-bg" id="editIconModal">
+  <div class="modal">
+    <h3>✏️ Настроить</h3>
+    <input type="hidden" id="editId">
+    <label>Название</label>
+    <input id="editName">
+    <label>Иконка</label>
+    <input id="editIcon" maxlength="4">
+    <div class="actions">
+      <button class="btn ghost" id="cancelEdit">Отмена</button>
+      <button class="btn" id="saveEdit">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Создать JS-мод -->
+<div class="modal-bg" id="modModal">
+  <div class="modal">
+    <h3>Создать мод</h3>
+    <div class="row">
+      <div style="flex:2">
+        <label>Название</label>
+        <input id="modName">
+      </div>
+      <div style="flex:0 0 90px">
+        <label>Иконка</label>
+        <input id="modIcon" maxlength="4">
+      </div>
+    </div>
+    <label>Код</label>
+    <textarea id="modCode" rows="6"></textarea>
+    <div class="actions">
+      <button class="btn ghost" id="cancelMod">Отмена</button>
+      <button class="btn" id="saveMod">Установить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const IS_MOBILE = () => window.innerWidth <= 700;
+
+/* --- ХРАНИЛИЩЕ --- */
+const DB = {
+  ns: 'modbox_',
+  get(k, fb){ 
+    try{ const v = localStorage.getItem(this.ns+k); return v ? JSON.parse(v) : fb }catch{ return fb } 
+  },
+  set(k, v){ 
+    try{ localStorage.setItem(this.ns+k, JSON.stringify(v)) }catch(e){ console.error('Save err', e) }
+  }
+};
+
+let mods = DB.get('mods', []);
+let windows = [];
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function uid(){ return Math.random().toString(36).slice(2,10) }
+
+function notify(title, msg='', dur=3000){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<b>${esc(title)}</b>${esc(msg)}`;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>t.remove(), dur);
+}
+
+/* ================================================================
+   НАСТРОЙКИ
+   ================================================================ */
+function applySettings(){
+  const settings = DB.get('settings', { wallpaper: '', grid: 'auto-fill' });
+  
+  if(settings.wallpaper && settings.wallpaper.startsWith('http')) {
+    document.documentElement.style.setProperty('--wallpaper', `url('${settings.wallpaper}')`);
+  } else {
+    document.documentElement.style.setProperty('--wallpaper', 'radial-gradient(1400px 700px at 15% -10%,#1a1440 0%,#0a0c12 55%)');
+  }
+
+  const desk = $('#desktop');
+  if(settings.grid === 'auto-fill') {
+    desk.style.gridTemplateColumns = 'repeat(auto-fill, minmax(100px, 1fr))';
+  } else {
+    desk.style.gridTemplateColumns = `repeat(${settings.grid}, 1fr)`;
+  }
+}
+
+function setupSettings(){
+  $('#settingsBtn').onclick = ()=>{
+    const settings = DB.get('settings', {});
+    $('#setWallpaper').value = settings.wallpaper || '';
+    $('#setGrid').value = settings.grid || 'auto-fill';
+    $('#settingsModal').classList.add('show');
+  };
+
+  $('#cancelSettings').onclick = ()=> $('#settingsModal').classList.remove('show');
+  $('#saveSettings').onclick = ()=>{
+    DB.set('settings', {
+      wallpaper: $('#setWallpaper').value.trim(),
+      grid: $('#setGrid').value
+    });
+    applySettings();
+    $('#settingsModal').classList.remove('show');
+    notify('✓ Настройки', 'Сохранено');
+  };
+}
+
+/* ================================================================
+   ОКНА
+   ================================================================ */
+let winZ = 100;
+function createWindow({ title, icon, width=520, height=420, onMount, noPad=false }){
+  const win = document.createElement('div');
+  win.className = 'win';
+  const mobile = IS_MOBILE();
+
+  if(!mobile){
+    win.style.width  = width+'px';
+    win.style.height = height+'px';
+    win.style.left = Math.max(20, 60 + windows.length*30) + 'px';
+    win.style.top  = Math.max(20, 60 + windows.length*25) + 'px';
+  }
+  win.style.zIndex = ++winZ;
+
+  win.innerHTML = `
+    <div class="win-head">
+      <span class="ic">${esc(icon)}</span>
+      <span class="title">${esc(title)}</span>
+      <button class="wbtn close" title="Закрыть">✕</button>
+    </div>
+    <div class="win-body ${noPad ? 'no-pad' : ''}"></div>
+    ${mobile ? '' : '<div class="win-resize"></div>'}
+  `;
+
+  const body = win.querySelector('.win-body');
+
+  win.querySelector('.close').onclick = ()=>{
+    win.remove();
+    windows = windows.filter(w=>w!==win);
+  };
+  win.addEventListener('mousedown', ()=> win.style.zIndex = ++winZ);
+
+  document.body.appendChild(win);
+  windows.push(win);
+  onMount?.(body, win);
+  return win;
+}
+
+/* ================================================================
+   ЗАПУСК МОДА + ШИНА СОБЫТИЙ (BROADCAST)
+   ================================================================ */
+function launchMod(modId){
+  const mod = mods.find(m=>m.id===modId);
+  if(!mod) return;
+  const existing = windows.find(w=>w.dataset.modId===modId);
+  if(existing){ existing.style.zIndex = ++winZ; return; }
+
+  const isHtmlApp = mod.manifest.type === 'html-app';
+  const noPad = isHtmlApp;
+
+  createWindow({
+    title: mod.manifest.name,
+    icon:  mod.manifest.icon || '🧩',
+    width: mod.manifest.window?.width ?? (isHtmlApp ? 800 : 520),
+    height: mod.manifest.window?.height ?? (isHtmlApp ? 600 : 420),
+    noPad,
+    onMount: (body, win)=>{
+      win.dataset.modId = modId;
+      
+      if(isHtmlApp){
+        const savedHtml = DB.get('htmlfile_' + mod.id, null);
+        
+        if (savedHtml) {
+          const iframe = document.createElement('iframe');
+          iframe.style.cssText = "width:100%; height:100%; border:none; background:white; display:block;";
+          body.appendChild(iframe);
+          
+          const msgHandler = (e)=>{
+            if(e.data.action === 'save'){
+              DB.set(`appdata_${mod.id}`, e.data.data);
+              notify('💾 Сохранено', 'Данные обновлены');
+            }
+          };
+          window.addEventListener('message', msgHandler);
+          
+          // --- ШИНА СОБЫТИЙ (Broadcast) ---
+          const broadcastHandler = (e) => {
+            if (e.data && e.data.action === 'broadcast') {
+              windows.forEach(w => {
+                const ifr = w.querySelector('iframe');
+                if (ifr) ifr.contentWindow.postMessage(e.data, '*');
+              });
+            }
+          };
+          window.addEventListener('message', broadcastHandler);
+          
+          win.querySelector('.close').addEventListener('click', ()=>{
+            window.removeEventListener('message', msgHandler);
+            window.removeEventListener('message', broadcastHandler);
+          });
+
+          let injectedHtml = savedHtml;
+          if(!injectedHtml.includes('saveToModBox')) {
+            const bridge = `
+<script>
+  window.addEventListener('message', (e) => {
+    if (e.data.action === 'data') {
+      if (typeof window.onModBoxDataLoaded === 'function') window.onModBoxDataLoaded(e.data.data);
+    }
+  });
+  window.saveToModBox = function(data) {
+    window.parent.postMessage({ action: 'save', data: data }, '*');
+  };
+  window.addEventListener('load', () => {
+    window.parent.postMessage({ action: 'load' }, '*');
+  });
+<\/script>
+            `;
+            if(injectedHtml.includes('</body>')) {
+              injectedHtml = injectedHtml.replace('</body>', bridge + '</body>');
+            } else {
+              injectedHtml += bridge;
+            }
+          }
+
+          const iframeDoc = iframe.contentWindow.document;
+          iframeDoc.open();
+          iframeDoc.write(injectedHtml);
+          iframeDoc.close();
+          
+        } else {
+          body.innerHTML = `<div style="padding:20px; color:red;">Ошибка: Файл не найден в памяти.</div>`;
+        }
+        return;
+      }
+      
+      // Обычный JS-мод
+      const ctx = {
+        ui: body,
+        notify,
+        close: ()=> win.querySelector('.close').click()
+      };
+      try{
+        new Function('ctx', '"use strict";\n' + mod.code)(ctx);
+      }catch(err){
+        body.innerHTML = `<div style="color:red">❌ Ошибка: ${esc(err.message)}</div>`;
+      }
+    }
+  });
+}
+
+/* ================================================================
+   РАБОЧИЙ СТОЛ
+   ================================================================ */
+function renderDesktop(){
+  const desk = $('#desktop');
+  desk.innerHTML = '';
+  if(!mods.length){
+    desk.innerHTML = `<div class="empty-desk"><div class="big">📦</div>Пусто.<br>Жми «📂 HTML»!</div>`;
+    return;
+  }
+  
+  mods.forEach((m)=>{
+    const d = document.createElement('div');
+    d.className = 'desk-icon';
+    d.dataset.id = m.id;
+    d.innerHTML = `
+      <div class="glyph">${esc(m.manifest.icon || '🧩')}</div>
+      <div class="label">${esc(m.manifest.name)}</div>`;
+    
+    d.onclick = ()=> launchMod(m.id);
+    
+    let touchTimer;
+    d.addEventListener('touchstart', (e)=>{
+      touchTimer = setTimeout(()=>{
+        showModMenu(e.touches[0], m);
+      }, 600);
+    });
+    d.addEventListener('touchend', ()=> clearTimeout(touchTimer));
+    d.addEventListener('touchmove', ()=> clearTimeout(touchTimer));
+    
+    desk.appendChild(d);
+  });
+}
+
+function showModMenu(e, mod){
+  document.querySelectorAll('.ctx-menu').forEach(x=>x.remove());
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 180) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+  
+  menu.innerHTML = `
+    <div data-a="edit">✏️ Переименовать</div>
+    <div data-a="remove" class="danger">🗑 Удалить</div>
+  `;
+  menu.querySelectorAll('div').forEach(el=>{
+    el.onclick = ()=>{
+      menu.remove();
+      if(el.dataset.a==='edit') openEditModal(mod);
+      if(el.dataset.a==='remove') removeMod(mod);
+    };
+  });
+  document.body.appendChild(menu);
+  setTimeout(()=> document.addEventListener('click', ()=> menu.remove(), {once:true}), 0);
+}
+
+function removeMod(mod){
+  if(!confirm(`Удалить «${mod.manifest.name}»?`)) return;
+  mods = mods.filter(m=>m.id!==mod.id);
+  DB.set('mods', mods);
+  windows.forEach(w=>{ if(w.dataset.modId===mod.id) w.remove() });
+  windows = windows.filter(w=>document.body.contains(w));
+  renderDesktop();
+}
+
+function openEditModal(mod){
+  $('#editId').value = mod.id;
+  $('#editName').value = mod.manifest.name;
+  $('#editIcon').value = mod.manifest.icon || '';
+  $('#editIconModal').classList.add('show');
+}
+
+/* ================================================================
+   ИМПОРТ HTML
+   ================================================================ */
+function setupHtmlFileOpener(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.html,.htm';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+
+  $('#openHtmlFile').onclick = ()=> input.click();
+
+  input.onchange = e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      const html = ev.target.result;
+      const id = 'html.' + uid();
+      
+      DB.set('htmlfile_' + id, html);
+      
+      const manifest = {
+        id, name: file.name.replace(/\.html?$/i, ''), icon: '📄', 
+        type: 'html-app', version: '1.0.0'
+      };
+
+      mods.push({ id, manifest, code: '' });
+      DB.set('mods', mods);
+      renderDesktop();
+      
+      launchMod(id);
+      notify('📂 Загружен', file.name);
+      input.value = '';
+    };
+    reader.readAsText(file);
+  };
+}
+
+/* ================================================================
+   СОЗДАНИЕ JS-МОДА
+   ================================================================ */
+function setupModCreator(){
+  $('#openAddMod').onclick = ()=>{
+    $('#modName').value = ''; $('#modIcon').value = ''; $('#modCode').value = '';
+    $('#modModal').classList.add('show');
+  };
+  $('#cancelMod').onclick = ()=> $('#modModal').classList.remove('show');
+  
+  $('#saveMod').onclick = ()=>{
+    const name = $('#modName').value.trim();
+    const code = $('#modCode').value.trim();
+    if(!name || !code) return alert('Заполни поля');
+
+    const id = 'mod.' + uid();
+    const manifest = { id, name, icon: $('#modIcon').value.trim() || '🧩', version:'1.0.0' };
+    mods.push({ id, manifest, code });
+    DB.set('mods', mods);
+    renderDesktop();
+    $('#modModal').classList.remove('show');
+  };
+}
+
+/* ================================================================
+   СТАРТ
+   ================================================================ */
+function init(){
+  applySettings();
+  renderDesktop();
+  setupSettings();
+  setupHtmlFileOpener();
+  setupModCreator();
+
+  $('#saveEdit').onclick = ()=>{
+    const id = $('#editId').value;
+    const mod = mods.find(m=>m.id===id);
+    if(!mod) return;
+    mod.manifest.name = $('#editName').value.trim() || 'Без имени';
+    mod.manifest.icon = $('#editIcon').value.trim() || '🧩';
+    DB.set('mods', mods);
+    renderDesktop();
+    $('#editIconModal').classList.remove('show');
+  };
+  $('#cancelEdit').onclick = ()=> $('#editIconModal').classList.remove('show');
+}
+
+init();
+</script>
+</body>
+</html>

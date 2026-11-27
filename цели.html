@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌳 Дерево целей</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #d4f5e0 0%, #e6f0ff 100%);
+    min-height: 100vh; padding: 16px; display: flex; justify-content: center;
+  }
+  .app {
+    width: 100%; max-width: 620px; background: #fff; border-radius: 28px;
+    padding: 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+  }
+  h1 { text-align: center; font-size: 28px; color: #2e8b57; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 18px; }
+
+  button { font-family: inherit; cursor: pointer; border: none; border-radius: 18px; font-size: 15px; font-weight: bold; transition: transform 0.1s; }
+  button:active { transform: scale(0.95); }
+  .main-btn { width: 100%; padding: 16px; background: #8ed9a0; color: #1d5e33; box-shadow: 0 5px 0 #6cbd80; margin-bottom: 16px; font-size: 18px; }
+  .main-btn:active { box-shadow: 0 2px 0 #6cbd80; }
+
+  .form-box { display: none; background: #f0fff4; border: 2px dashed #a8e6b8; border-radius: 18px; padding: 16px; margin-bottom: 16px; }
+  .form-box.show { display: block; }
+  .form-box label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
+  .form-box input { width: 100%; padding: 12px; font-size: 16px; border-radius: 12px; border: 2px solid #c8f0d0; font-family: inherit; margin-bottom: 10px; outline: none; }
+  .form-box input:focus { border-color: #8ed9a0; }
+  .save-btn { width: 100%; padding: 12px; background: #ffd93d; color: #7a5c00; box-shadow: 0 4px 0 #e6c200; }
+
+  /* Дерево */
+  .goal {
+    background: #f9fffb; border: 2px solid #d0f0d8; border-radius: 22px;
+    padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+  }
+  .goal-head { display: flex; align-items: flex-start; gap: 10px; }
+  .goal-title { flex: 1; font-size: 19px; font-weight: bold; color: #2e8b57; }
+  .goal-meta { font-size: 13px; color: #999; margin-top: 4px; }
+  .goal-meta.overdue { color: #e05c5c; font-weight: bold; }
+
+  .goal-progress { height: 14px; background: #e8f5ec; border-radius: 10px; overflow: hidden; margin: 10px 0 6px; }
+  .goal-progress-fill { height: 100%; background: linear-gradient(90deg, #8ed9a0, #4caf80); border-radius: 10px; transition: width 0.5s; }
+
+  .icon-btn { background: #e8f6ff; color: #3d8ecf; padding: 6px 10px; font-size: 16px; border-radius: 12px; }
+  .icon-btn.del { background: #ffe3e3; color: #d64545; }
+  .icon-btn.plus { background: #fff3c4; color: #b8860b; }
+
+  /* Задачи-ветки */
+  .task-list { margin-top: 10px; padding-left: 14px; border-left: 3px dashed #c8f0d0; }
+  .task {
+    background: #fff; border: 1.5px solid #e8f5ec; border-radius: 14px;
+    padding: 8px 10px; margin-bottom: 8px; transition: background 0.3s;
+  }
+  .task.done { background: #eaffef; border-color: #8ed9a0; opacity: 0.75; }
+  .task.done .task-text { text-decoration: line-through; color: #7aa87f; }
+  .task-row { display: flex; align-items: center; gap: 8px; }
+  .check {
+    width: 24px; height: 24px; border-radius: 8px; border: 2px solid #8ed9a0;
+    background: #fff; cursor: pointer; flex-shrink: 0; display: flex;
+    align-items: center; justify-content: center; font-size: 15px; color: #fff;
+  }
+  .check.on { background: #8ed9a0; border-color: #4caf80; }
+  .task-text { flex: 1; font-size: 15px; color: #444; cursor: pointer; }
+  .task input.edit { flex: 1; font-family: inherit; font-size: 15px; padding: 4px 8px; border-radius: 8px; border: 2px solid #ffd93d; outline: none; }
+
+  .empty { text-align: center; color: #bbb; font-size: 14px; padding: 12px; }
+
+  /* Форма подзадачи */
+  .sub-form { display: none; margin-top: 6px; padding-left: 34px; }
+  .sub-form.show { display: flex; gap: 6px; }
+  .sub-form input { flex: 1; padding: 8px 10px; font-size: 14px; border-radius: 10px; border: 2px solid #c8f0d0; font-family: inherit; outline: none; }
+  .sub-form button { padding: 8px 12px; background: #8ed9a0; color: #fff; font-size: 14px; }
+
+  .goal.done-all { border-color: #ffd93d; background: #fffdf3; }
+
+  .confetti { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 999; border-radius: 2px; pointer-events: none; }
+
+  .footer-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .footer-btns button { flex: 1; padding: 12px; background: #c78aff; color: #fff; font-size: 14px; box-shadow: 0 3px 0 #a566e0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🌳 Дерево целей</h1>
+  <div class="subtitle">Разбей мечту на маленькие шаги!</div>
+
+  <button class="main-btn" id="newGoalBtn">➕ Новая цель</button>
+
+  <div class="form-box" id="goalFormBox">
+    <label>Какая цель?</label>
+    <input type="text" id="goalNameInput" placeholder="Например: Собрать робота">
+    <label>К какому сроку? (можно пропустить)</label>
+    <input type="date" id="goalDateInput">
+    <button class="save-btn" id="saveGoalBtn">✅ Создать цель</button>
+  </div>
+
+  <div id="goalsContainer"></div>
+
+  <div class="footer-btns">
+    <button id="exportBtn">💾 Сохранить в файл</button>
+    <button id="importBtn">📂 Загрузить из файла</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+</div>
+
+<script>
+// ---------- Данные ----------
+// goals = [{ id, name, date, tasks: [ {id, text, done, children:[...] } ] }]
+let goals = JSON.parse(localStorage.getItem('tree_goals') || '[]');
+
+if (goals.length === 0) {
+  goals.push({
+    id: Date.now(), name: '🚀 Покорить космос (пример)', date: '',
+    tasks: [
+      { id: 1, text: 'Построить ракету', done: false, children: [
+        { id: 2, text: 'Найти коробку', done: false, children: [] },
+        { id: 3, text: 'Приделать крылья', done: false, children: [] }
+      ]},
+      { id: 4, text: 'Потренироваться летать', done: false, children: [] }
+    ]
+  });
+}
+
+function save() { localStorage.setItem('tree_goals', JSON.stringify(goals)); }
+
+// ---------- Звук ----------
+function playDing(freq = 880) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    o.start(); o.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+// ---------- Утилиты ----------
+function countTasks(tasks) {
+  let total = 0, done = 0;
+  for (const t of tasks) {
+    total++;
+    if (t.done) done++;
+    const c = countTasks(t.children || []);
+    total += c.total; done += c.done;
+  }
+  return { total, done };
+}
+function newId() { return Date.now() + Math.floor(Math.random() * 10000); }
+
+function findTask(tasks, id) {
+  for (const t of tasks) {
+    if (t.id === id) return t;
+    const found = findTask(t.children || [], id);
+    if (found) return found;
+  }
+  return null;
+}
+
+function daysLeft(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  const diff = Math.ceil((d - new Date()) / 86400000);
+  return diff;
+}
+
+// ---------- Отрисовка ----------
+function render() {
+  const container = document.getElementById('goalsContainer');
+  container.innerHTML = '';
+
+  if (goals.length === 0) {
+    container.innerHTML = '<div class="empty">Пока нет целей. Нажми «➕ Новая цель»!</div>';
+    return;
+  }
+
+  goals.forEach(goal => {
+    const el = document.createElement('div');
+    el.className = 'goal';
+
+    const { total, done } = countTasks(goal.tasks || []);
+    const percent = total ? Math.round(done / total * 100) : 0;
+    if (total > 0 && done === total) el.classList.add('done-all');
+
+    const dl = daysLeft(goal.date);
+    let metaHtml = '';
+    if (goal.date) {
+      if (dl === null) metaHtml = '';
+      else if (dl < 0) metaHtml = `<div class="goal-meta overdue">⏰ Просрочено на ${Math.abs(dl)} дн.</div>`;
+      else if (dl === 0) metaHtml = '<div class="goal-meta overdue">🔥 Сегодня дедлайн!</div>';
+      else metaHtml = `<div class="goal-meta">📅 Осталось ${dl} дн.</div>`;
+    }
+
+    el.innerHTML = `
+      <div class="goal-head">
+        <div style="flex:1">
+          <div class="goal-title">${escapeHtml(goal.name)}</div>
+          ${metaHtml}
+        </div>
+        <button class="icon-btn plus" title="Добавить шаг">➕</button>
+        <button class="icon-btn del" title="Удалить цель">✕</button>
+      </div>
+      <div class="goal-progress"><div class="goal-progress-fill" style="width:${percent}%"></div></div>
+      <div class="goal-meta">${done} из ${total} шагов (${percent}%)</div>
+    `;
+
+    // Кнопки
+    el.querySelector('.plus').onclick = () => showAddTask(goal, el);
+    el.querySelector('.del').onclick = () => {
+      if (confirm('Удалить цель целиком?')) {
+        goals = goals.filter(g => g.id !== goal.id);
+        save(); render();
+      }
+    };
+
+    // Задачи
+    const list = document.createElement('div');
+    list.className = 'task-list';
+    if (!goal.tasks || goal.tasks.length === 0) {
+      list.innerHTML = '<div class="empty">Пока пусто. Нажми ➕ чтобы добавить первый шаг!</div>';
+    } else {
+      goal.tasks.forEach(t => list.appendChild(buildTask(goal, t)));
+    }
+    el.appendChild(list);
+
+    container.appendChild(el);
+  });
+
+  checkAllDone();
+}
+
+function buildTask(goal, task) {
+  const wrapper = document.createElement('div');
+
+  const row = document.createElement('div');
+  row.className = 'task' + (task.done ? ' done' : '');
+
+  const inner = document.createElement('div');
+  inner.className = 'task-row';
+
+  const check = document.createElement('div');
+  check.className = 'check' + (task.done ? ' on' : '');
+  check.textContent = task.done ? '✓' : '';
+  check.onclick = (e) => {
+    e.stopPropagation();
+    task.done = !task.done;
+    if (task.done) playDing(1046);
+    save(); render();
+  };
+
+  const text = document.createElement('div');
+  text.className = 'task-text';
+  text.textContent = task.text;
+  text.ondblclick = () => startEdit(inner, text, task, goal);
+
+  const plus = document.createElement('button');
+  plus.className = 'icon-btn plus';
+  plus.textContent = '➕';
+  plus.title = 'Добавить подшаг';
+  plus.onclick = (e) => {
+    e.stopPropagation();
+    const form = wrapper.querySelector('.sub-form');
+    form.classList.toggle('show');
+    const inp = form.querySelector('input');
+    if (form.classList.contains('show')) inp.focus();
+  };
+
+  const del = document.createElement('button');
+  del.className = 'icon-btn del';
+  del.textContent = '✕';
+  del.onclick = (e) => {
+    e.stopPropagation();
+    if (confirm('Удалить шаг?')) {
+      removeTask(goal.tasks, task.id);
+      save(); render();
+    }
+  };
+
+  inner.appendChild(check);
+  inner.appendChild(text);
+  inner.appendChild(plus);
+  inner.appendChild(del);
+  row.appendChild(inner);
+
+  // Форма подшага
+  const subForm = document.createElement('div');
+  subForm.className = 'sub-form';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.placeholder = 'Что нужно сделать для этого шага?';
+  const btn = document.createElement('button');
+  btn.textContent = '✅';
+  btn.onclick = () => {
+    const val = inp.value.trim();
+    if (!val) return;
+    task.children = task.children || [];
+    task.children.push({ id: newId(), text: val, done: false, children: [] });
+    inp.value = '';
+    save(); render();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+  subForm.appendChild(inp); subForm.appendChild(btn);
+  row.appendChild(subForm);
+  wrapper.appendChild(row);
+
+  // Дочерние задачи
+  if (task.children && task.children.length) {
+    const childList = document.createElement('div');
+    childList.className = 'task-list';
+    task.children.forEach(c => childList.appendChild(buildTask(goal, c)));
+    wrapper.appendChild(childList);
+  }
+
+  return wrapper;
+}
+
+function startEdit(container, textEl, task, goal) {
+  const input = document.createElement('input');
+  input.className = 'edit';
+  input.value = task.text;
+  container.replaceChild(input, textEl);
+  input.focus();
+  const finish = () => {
+    const v = input.value.trim();
+    if (v) task.text = v;
+    save(); render();
+  };
+  input.onblur = finish;
+  input.onkeydown = e => { if (e.key === 'Enter') finish(); };
+}
+
+function removeTask(tasks, id) {
+  for (let i = 0; i < tasks.length; i++) {
+    if (tasks[i].id === id) { tasks.splice(i, 1); return true; }
+    if (removeTask(tasks[i].children || [], id)) return true;
+  }
+  return false;
+}
+
+function showAddTask(goal, goalEl) {
+  // простая форма через prompt — быстро и удобно
+  const val = prompt('Что нужно сделать для этой цели?');
+  if (val && val.trim()) {
+    goal.tasks = goal.tasks || [];
+    goal.tasks.push({ id: newId(), text: val.trim(), done: false, children: [] });
+    save(); render();
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Победа ----------
+let wasAllDone = false;
+function checkAllDone() {
+  const allDone = goals.length > 0 && goals.every(g => {
+    const { total, done } = countTasks(g.tasks || []);
+    return total > 0 && done === total;
+  });
+  if (allDone && !wasAllDone) {
+    launchConfetti();
+    playDing(1318);
+    setTimeout(() => playDing(1568), 150);
+  }
+  wasAllDone = allDone;
+}
+
+// ---------- Цели ----------
+document.getElementById('newGoalBtn').onclick = () => {
+  document.getElementById('goalFormBox').classList.toggle('show');
+  document.getElementById('goalNameInput').focus();
+};
+document.getElementById('saveGoalBtn').onclick = () => {
+  const name = document.getElementById('goalNameInput').value.trim();
+  if (!name) { alert('Напиши цель 🙂'); return; }
+  const date = document.getElementById('goalDateInput').value;
+  goals.push({ id: newId(), name, date, tasks: [] });
+  document.getElementById('goalNameInput').value = '';
+  document.getElementById('goalDateInput').value = '';
+  document.getElementById('goalFormBox').classList.remove('show');
+  save(); render();
+};
+
+// ---------- Экспорт/импорт ----------
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(goals, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'tree-goals.json'; a.click();
+  URL.revokeObjectURL(url);
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data)) {
+        goals = data;
+        save(); render();
+        alert('Дерево загружено!');
+      } else alert('Не тот файл 🤔');
+    } catch { alert('Ошибка чтения файла'); }
+  };
+  reader.readAsText(file);
+};
+
+// ---------- Конфетти ----------
+function launchConfetti() {
+  const colors = ['#ff5c8a', '#ffd93d', '#8ed9a0', '#6ec1ff', '#c78aff'];
+  if (!document.getElementById('confettiStyle')) {
+    const st = document.createElement('style'); st.id = 'confettiStyle';
+    st.textContent = `@keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }`;
+    document.head.appendChild(st);
+  }
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animation = `fall ${1.5 + Math.random() * 1.5}s linear forwards`;
+    c.style.animationDelay = Math.random() * 0.5 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Будильник</title>
+    <style>
+        :root { --bg: #0a0c12; --panel: #12151f; --accent: #7c5cff; --accent-2: #00e0c6; --text: #e8ebf5; --muted: #8b90a5; --danger: #ff5c7c; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        .container { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+        .clock-display { text-align: center; font-size: 3.5rem; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 10px; }
+        .card { background: var(--panel); padding: 16px; border-radius: 12px; }
+        .label { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+        input[type="time"] { width: 100%; background: var(--bg); border: 1px solid rgba(124, 92, 255, 0.3); color: var(--text); padding: 12px; border-radius: 10px; font-size: 1.2rem; text-align: center; outline: none; }
+        .btn-group { display: flex; gap: 8px; margin-top: 10px; }
+        button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #5a3fe0); color: #fff; }
+        .btn-ghost { background: rgba(255, 255, 255, 0.05); color: var(--muted); border: 1px solid rgba(124, 92, 255, 0.2); }
+        .status { font-size: 0.85rem; text-align: center; margin-top: 10px; min-height: 1.2em; color: var(--accent-2); }
+        .timer-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="clock-display" id="clock">00:00:00</div>
+
+    <div class="card">
+        <div class="label">⏰ Установить будильник на:</div>
+        <input type="time" id="alarm-time">
+        <div class="btn-group">
+            <button class="btn-primary" id="set-alarm">Включить</button>
+            <button class="btn-ghost" id="test-sound">🔊 Тест звука</button>
+        </div>
+        <div class="status" id="alarm-status"></div>
+    </div>
+
+    <div class="card">
+        <div class="label">⏱️ Таймер (обратный отсчёт):</div>
+        <div class="timer-btns">
+            <button class="btn-ghost" onclick="startTimer(60)">1 мин</button>
+            <button class="btn-ghost" onclick="startTimer(300)">5 мин</button>
+            <button class="btn-ghost" onclick="startTimer(600)">10 мин</button>
+        </div>
+        <div class="status" id="timer-status"></div>
+    </div>
+</div>
+
+<script>
+    let audioCtx = null;
+    let alarmInterval = null;
+    let timerInterval = null;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playBeep() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.6);
+    }
+
+    function tickClock() {
+        document.getElementById('clock').textContent = new Date().toLocaleTimeString('ru-RU');
+    }
+    setInterval(tickClock, 1000);
+    tickClock();
+
+    function setAlarm(timeValue) {
+        initAudio();
+        const statusEl = document.getElementById('alarm-status');
+        document.getElementById('alarm-time').value = timeValue; // Обновляем поле ввода
+        
+        if (alarmInterval) clearInterval(alarmInterval);
+        statusEl.style.color = 'var(--accent-2)';
+        statusEl.textContent = 'Будильник установлен на ' + timeValue;
+        
+        let alarmTriggered = false;
+        alarmInterval = setInterval(() => {
+            const now = new Date();
+            const currentTime = now.toLocaleTimeString('ru-RU').slice(0, 5);
+            if (currentTime === timeValue && !alarmTriggered) {
+                alarmTriggered = true;
+                statusEl.style.color = 'var(--danger)';
+                statusEl.textContent = '⏰ ПОДЪЁМ!';
+                let rings = 0;
+                const ringInterval = setInterval(() => {
+                    playBeep();
+                    rings++;
+                    if (rings > 10) clearInterval(ringInterval);
+                }, 600);
+                setTimeout(() => { alarmTriggered = false; statusEl.textContent = 'Готов'; }, 60000);
+            }
+        }, 1000);
+    }
+
+    document.getElementById('set-alarm').onclick = () => {
+        const timeInput = document.getElementById('alarm-time').value;
+        if (!timeInput) {
+            document.getElementById('alarm-status').textContent = 'Выберите время!';
+            return;
+        }
+        setAlarm(timeInput);
+    };
+
+    document.getElementById('test-sound').onclick = () => { initAudio(); playBeep(); };
+
+    window.startTimer = function(seconds) {
+        initAudio();
+        const statusEl = document.getElementById('timer-status');
+        if (timerInterval) clearInterval(timerInterval);
+        let left = seconds;
+        statusEl.style.color = 'var(--accent-2)';
+        statusEl.textContent = 'Осталось: ' + left + ' сек';
+        
+        timerInterval = setInterval(() => {
+            left--;
+            if (left <= 0) {
+                clearInterval(timerInterval);
+                statusEl.textContent = 'Время вышло!';
+                statusEl.style.color = 'var(--danger)';
+                let rings = 0;
+                const ringInterval = setInterval(() => { playBeep(); rings++; if (rings > 5) clearInterval(ringInterval); }, 800);
+                return;
+            }
+            statusEl.textContent = 'Осталось: ' + left + ' сек';
+        }, 1000);
+    };
+
+    // ==========================================
+    // НОВЫЙ КОД: СЛУШАЕМ ДРУГИЕ ПРИЛОЖЕНИЯ
+    // ==========================================
+    window.addEventListener('message', (e) => {
+        // Если пришло сообщение "поставить будильник"
+        if (e.data && e.data.action === 'SET_ALARM') {
+            const time = e.data.time; // Время в формате "14:30"
+            setAlarm(time);
+            // Показываем уведомление, что будильник прилетел извне
+            document.getElementById('alarm-status').textContent = '⏰ Будильник от другого приложения: ' + time;
+        }
+    });
+</script>
+</body>
+</html>

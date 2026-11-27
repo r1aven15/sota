@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мой Баланс</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        :root { --bg: #0f111a; --card: #1a1d2e; --accent: #6c5ce7; --green: #00b894; --red: #ff7675; --text: #ffffff; --muted: #8b92b2; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px 15px; min-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; }
+        .greeting h2 { font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 5px; }
+        .greeting p { color: var(--muted); font-size: 0.85rem; }
+        .weather-block { background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 12px; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .weather-icon { font-size: 1.2rem; }
+        .weather-temp { font-weight: 800; font-size: 1rem; }
+        .weather-city { color: var(--muted); font-size: 0.7rem; display: block; }
+        .balance-card { background: linear-gradient(135deg, var(--accent), #4834d4); padding: 25px; border-radius: 24px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(108, 92, 231, 0.3); }
+        .balance-label { font-size: 0.85rem; opacity: 0.8; margin-bottom: 5px; }
+        .balance-amount { font-size: 2.8rem; font-weight: 800; margin-bottom: 10px; }
+        .balance-row { display: flex; gap: 15px; font-size: 0.85rem; }
+        .green-text { color: #55efc4; } .red-text { color: #ffb8b8; }
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 25px; }
+        .action-btn { background: var(--card); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 16px; color: var(--text); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+        .action-btn.income { color: var(--green); } .action-btn.expense { color: var(--red); }
+        .section-title { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); margin-bottom: 15px; font-weight: 600; }
+        .habits-grid { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 25px; padding-bottom: 5px; }
+        .habit-item { min-width: 90px; background: var(--card); border: 1px solid rgba(255,255,255,0.1); padding: 15px 10px; border-radius: 18px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .habit-item.active { background: rgba(0, 184, 148, 0.15); border-color: var(--green); }
+        .habit-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+        .habit-name { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+        .habit-streak { font-size: 0.65rem; color: var(--accent); margin-top: 5px; font-weight: 800; }
+        .history-list { display: flex; flex-direction: column; gap: 10px; }
+        .history-item { background: var(--card); padding: 15px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.1); }
+        .history-info { display: flex; align-items: center; gap: 12px; }
+        .history-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: rgba(255,255,255,0.05); }
+        .history-details h4 { font-size: 0.9rem; font-weight: 600; } .history-details p { font-size: 0.75rem; color: var(--muted); }
+        .history-amount { font-weight: 800; font-size: 1rem; }
+        .history-amount.plus { color: var(--green); } .history-amount.minus { color: var(--red); }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal.show { display: flex; }
+        .modal-content { background: var(--card); width: 90%; max-width: 350px; border-radius: 24px; padding: 25px; border: 1px solid rgba(255,255,255,0.1); }
+        .modal h3 { margin-bottom: 20px; } 
+        .modal input { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 12px; color: #fff; font-size: 1rem; margin-bottom: 15px; outline: none; }
+        .modal-actions { display: flex; gap: 10px; }
+        .modal-actions button { flex: 1; padding: 15px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; }
+        .btn-cancel { background: rgba(255,255,255,0.05); color: var(--muted); }
+        .btn-save { background: var(--accent); color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="greeting">
+            <h2 id="greet">Привет! 👋</h2>
+            <p>Твой личный помощник</p>
+        </div>
+        <div class="weather-block" onclick="changeCity()">
+            <span class="weather-icon" id="weather-icon">🌤</span>
+            <div>
+                <span class="weather-temp" id="weather-temp">--°C</span>
+                <span class="weather-city" id="weather-city">Красноярск</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="balance-card">
+        <div class="balance-label">Текущий баланс</div>
+        <div class="balance-amount" id="balance">0 ₽</div>
+        <div class="balance-row">
+            <span class="green-text">↑ Доход: <b id="total-income">0 ₽</b></span>
+            <span class="red-text">↓ Расход: <b id="total-expense">0 ₽</b></span>
+        </div>
+    </div>
+    <div class="actions">
+        <button class="action-btn income" onclick="openModal('income')">＋ Доход</button>
+        <button class="action-btn expense" onclick="openModal('expense')">－ Расход</button>
+    </div>
+    <div class="section-title">Ежедневные чек-листы</div>
+    <div class="habits-grid" id="habits-grid"></div>
+    <div class="section-title">Последние операции</div>
+    <div class="history-list" id="history-list"></div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Добавить</h3>
+            <input type="text" id="input-desc" placeholder="Описание">
+            <input type="number" id="input-amount" placeholder="Сумма">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+                <button class="btn-save" onclick="saveTransaction()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="cityModal">
+        <div class="modal-content">
+            <h3>Выберите город</h3>
+            <input type="text" id="city-input" placeholder="Например: Москва">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeCityModal()">Отмена</button>
+                <button class="btn-save" onclick="saveCity()">Найти</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ГЛАВНОЕ ИЗМЕНЕНИЕ: СОХРАНЯЕМ НАПРЯМУЮ В ПАМЯТЬ ТЕЛЕФОНА
+        // (без запросов к ModBox)
+        // ==========================================
+        
+        // Уникальный ключ для этого приложения, чтобы не пересекаться с другими
+        const STORAGE_KEY = 'my_balance_data_v1';
+
+        let state = {
+            balance: 0,
+            transactions: [],
+            city: 'Красноярск',
+            habits: [
+                { id: 'fuel', icon: '⛽', name: 'Заправка', done: false, streak: 0 },
+                { id: 'oil', icon: '🛢️', name: 'Проверка масла', done: false, streak: 0 },
+                { id: 'wash', icon: '🚿', name: 'Мойка', done: false, streak: 0 },
+                { id: 'sleep', icon: '😴', name: 'Сон 8ч', done: false, streak: 0 }
+            ]
+        };
+
+        // Загрузка при старте
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    state = JSON.parse(saved);
+                    console.log('Данные загружены:', state);
+                }
+            } catch (e) {
+                console.error('Ошибка загрузки:', e);
+            }
+        }
+
+        // Сохранение (вызывается при любом изменении)
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                console.log('Данные сохранены');
+            } catch (e) {
+                console.error('Ошибка сохранения:', e);
+                alert('Ошибка сохранения!');
+            }
+        }
+
+        // --- Логика приложения ---
+        let currentModalType = 'income';
+
+        function openModal(type) {
+            currentModalType = type;
+            document.getElementById('modal-title').textContent = type === 'income' ? 'Добавить доход' : 'Добавить расход';
+            document.getElementById('input-desc').value = '';
+            document.getElementById('input-amount').value = '';
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+        function saveTransaction() {
+            const desc = document.getElementById('input-desc').value.trim() || 'Операция';
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            if (!amount || amount <= 0) return alert('Введите сумму!');
+
+            const tx = { id: Date.now(), type: currentModalType, desc, amount, date: new Date().toLocaleDateString('ru-RU') };
+            
+            if (currentModalType === 'income') state.balance += amount;
+            else state.balance -= amount;
+
+            state.transactions.unshift(tx);
+            saveData(); // Сохраняем!
+            renderAll();
+            closeModal();
+        }
+
+        function toggleHabit(id) {
+            const habit = state.habits.find(h => h.id === id);
+            if (habit) {
+                habit.done = !habit.done;
+                if (habit.done) habit.streak += 1;
+                saveData(); // Сохраняем!
+                renderHabits();
+            }
+        }
+
+        function renderAll() {
+            document.getElementById('balance').textContent = state.balance.toLocaleString('ru-RU') + ' ₽';
+            let inc = 0, exp = 0;
+            state.transactions.forEach(t => {
+                if (t.type === 'income') inc += t.amount; else exp += t.amount;
+            });
+            document.getElementById('total-income').textContent = inc.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('total-expense').textContent = exp.toLocaleString('ru-RU') + ' ₽';
+
+            const hist = document.getElementById('history-list');
+            if (state.transactions.length === 0) {
+                hist.innerHTML = '<div style="color:#8b92b2;text-align:center;padding:20px;">Пока пусто...</div>';
+            } else {
+                hist.innerHTML = state.transactions.slice(0, 10).map(tx => `
+                    <div class="history-item">
+                        <div class="history-info">
+                            <div class="history-icon">${tx.type === 'income' ? '💵' : '💸'}</div>
+                            <div class="history-details"><h4>${tx.desc}</h4><p>${tx.date}</p></div>
+                        </div>
+                        <div class="history-amount ${tx.type === 'income' ? 'plus' : 'minus'}">${tx.type === 'income' ? '+' : '-'}${tx.amount} ₽</div>
+                    </div>
+                `).join('');
+            }
+            renderHabits();
+            renderWeather();
+        }
+
+        function renderHabits() {
+            document.getElementById('habits-grid').innerHTML = state.habits.map(h => `
+                <div class="habit-item ${h.done ? 'active' : ''}" onclick="toggleHabit('${h.id}')">
+                    <span class="habit-icon">${h.icon}</span>
+                    <div class="habit-name">${h.name}</div>
+                    ${h.streak > 0 ? `<div class="habit-streak">🔥 ${h.streak}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // --- Погода ---
+        function renderWeather() {
+            document.getElementById('weather-city').textContent = state.city || 'Красноярск';
+            const cityName = state.city || 'Красноярск';
+            
+            fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=ru&format=json`)
+                .then(res => res.json())
+                .then(geoData => {
+                    if (!geoData.results || geoData.results.length === 0) return;
+                    const lat = geoData.results[0].latitude;
+                    const lon = geoData.results[0].longitude;
+                    return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
+                })
+                .then(res => res.json())
+                .then(weatherData => {
+                    if (!weatherData || !weatherData.current) return;
+                    const temp = Math.round(weatherData.current.temperature_2m);
+                    const code = weatherData.current.weather_code;
+                    let icon = '🌤';
+                    if (code === 0) icon = '☀️';
+                    else if (code >= 1 && code <= 3) icon = '⛅';
+                    else if (code >= 45 && code <= 48) icon = '🌫️';
+                    else if (code >= 51 && code <= 67) icon = '🌧️';
+                    else if (code >= 71 && code <= 77) icon = '❄️';
+                    else if (code >= 80 && code <= 82) icon = '🌦️';
+                    else if (code >= 95) icon = '⛈️';
+
+                    document.getElementById('weather-temp').textContent = temp + '°C';
+                    document.getElementById('weather-icon').textContent = icon;
+                })
+                .catch(err => console.error('Погода:', err));
+        }
+
+        function changeCity() {
+            document.getElementById('city-input').value = state.city;
+            document.getElementById('cityModal').classList.add('show');
+        }
+
+        function closeCityModal() { document.getElementById('cityModal').classList.remove('show'); }
+
+        function saveCity() {
+            const newCity = document.getElementById('city-input').value.trim();
+            if (!newCity) return;
+            state.city = newCity;
+            saveData();
+            closeCityModal();
+            renderWeather();
+            document.getElementById('weather-city').textContent = newCity;
+        }
+
+        // --- Старт ---
+        loadData();
+        const hour = new Date().getHours();
+        document.getElementById('greet').textContent = hour < 12 ? 'Доброе утро! ☀️' : hour < 18 ? 'Добрый день! 🚚' : 'Добрый вечер! 🌆';
+        renderAll();
+    </script>
+</body>
+</html>
