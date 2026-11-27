@@ -105,6 +105,11 @@ input,textarea,select{font:inherit;color:inherit}
 .badge.show{display:grid}
 
 /* ============ DESKTOP ============ */
+.projbar{display:none;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 14px 2px}
+.chip{padding:6px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);
+  font-size:12px;font-weight:500;color:#C9CEDC;cursor:pointer;transition:.15s;white-space:nowrap}
+.chip:hover{background:rgba(255,255,255,.1);color:#fff}
+.chip.on{background:rgba(242,160,61,.16);border-color:rgba(242,160,61,.5);color:#FFC46B}
 #desk{
   position:relative; z-index:1; flex:1; overflow-y:auto; overflow-x:hidden;
   padding:22px 18px calc(120px + var(--safe-b)); height:100%;
@@ -421,6 +426,9 @@ input,textarea,select{font:inherit;color:inherit}
     <button class="ico" id="addBtn" title="Добавить приложение">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
+    <button class="ico" id="socBtn" title="Сообщество: каталог, обмен, проекты">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16.5 5.2a3.2 3.2 0 0 1 0 6"/><path d="M18 14.6c1.9.8 3 2.6 3 5.4"/></svg>
+    </button>
     <button class="ico" id="setBtn" title="Настройки">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
     </button>
@@ -684,15 +692,17 @@ const instances = new Map();     // iid -> {iid, appId, app, iframe, win, subs:[
 /* ---------------- РАБОЧИЙ СТОЛ ---------------- */
 function renderDesk(){
   const desk = $('#desk');
-  desk.innerHTML = '<div id="grid"></div>';
+  desk.innerHTML = '<div id="projbar" class="projbar"></div><div id="grid"></div>';
+  if(typeof window.renderProjBar === 'function') window.renderProjBar();
   const grid = $('#grid');
-  if(!APPS.length){
+  const SHOWN = (typeof window.__projShown === 'function') ? window.__projShown() : APPS;
+  if(!SHOWN.length){
     grid.innerHTML = `<div class="empty"><div class="hex-big">🐝</div>
-      <div>Стол пуст.<br>Нажми <b>＋</b> и добавь первое приложение.</div></div>`;
+      <div>${APPS.length ? 'В этом проекте пока пусто.' : 'Стол пуст.<br>Нажми <b>＋</b> и добавь первое приложение.'}</div></div>`;
     grid.style.height = '100%';
     return;
   }
-  APPS.forEach((a,i)=>{
+  SHOWN.forEach((a,i)=>{
     const t = document.createElement('div');
     t.className = 'tile';
     t.dataset.id = a.id;
@@ -777,6 +787,7 @@ function appMenu(e, app){
   m.innerHTML = `
     <div data-a="open" style="padding:9px 12px;border-radius:8px;cursor:pointer">▶ Открыть</div>
     <div data-a="rename" style="padding:9px 12px;border-radius:8px;cursor:pointer">✏️ Переименовать</div>
+    <div data-a="share" style="padding:9px 12px;border-radius:8px;cursor:pointer">🔗 Поделиться</div>
     <div data-a="data" style="padding:9px 12px;border-radius:8px;cursor:pointer">📦 Данные приложения</div>
     <div data-a="del" style="padding:9px 12px;border-radius:8px;cursor:pointer;color:#FF7A6B">🗑 Удалить</div>`;
   m.querySelectorAll('[data-a]').forEach(el=>{
@@ -785,6 +796,7 @@ function appMenu(e, app){
     el.onclick = ()=>{ m.remove(); const a = el.dataset.a;
       if(a==='open') openApp(app.id);
       if(a==='rename') renameApp(app);
+      if(a==='share' && window.SotaShare) window.SotaShare.app(app);
       if(a==='data') appDataSheet(app);
       if(a==='del') deleteApp(app);
     };
@@ -1989,9 +2001,401 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     setInterval(tickClock, 1000);
     const welcomed = await Store.meta('welcomed', false);
     if(!welcomed) setTimeout(function(){ document.getElementById('welcome').classList.add('show'); }, 800);
+    if(typeof window.__sotaReady === 'function') await window.__sotaReady();
   }catch(e){ fatal(e); }
 })();
 
+</script>
+<script>
+/* ================= СООБЩЕСТВО =================
+   Обмен сотами, проекты и каталог. Всё статически:
+   пакет живёт в ссылке (#a= / #p=) или в файле. Сервера нет.
+*/
+(function(){
+  'use strict';
+
+  function b64e(str){
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function b64d(s){
+    const raw = atob(String(s).trim().replace(/-/g,'+').replace(/_/g,'/'));
+    const arr = new Uint8Array(raw.length);
+    for(let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return new TextDecoder().decode(arr);
+  }
+  const siteBase = () => location.href.split('#')[0].replace(/\?.*$/,'');
+
+  let PROFILE = { name: '' };
+  let PROJECTS = [];
+  let ACTIVE = null;
+
+  const byId = id => APPS.find(a => a.id === id);
+  const shownApps = () => ACTIVE ? APPS.filter(a => a.project === ACTIVE) : APPS;
+
+  /* ---------- пакеты ---------- */
+  function packApp(a){
+    return { t:'app', v:1, name:a.name, icon:a.icon||'🧩', html:a.html||'',
+             desc:a.desc||'', author:a.author||PROFILE.name||'Аноним', at:Date.now() };
+  }
+  function packProject(p){
+    const apps = p.apps.map(byId).filter(Boolean).map(packApp);
+    return { t:'proj', v:1, name:p.name, icon:p.icon||'🗂', desc:p.desc||'',
+             author:PROFILE.name||'Аноним', apps, at:Date.now() };
+  }
+  function linkFor(payload){
+    return siteBase() + (payload.t === 'app' ? '#a=' : '#p=') + b64e(JSON.stringify(payload));
+  }
+
+  /* ---------- приём ---------- */
+  async function addApp(p, projectId){
+    const app = {
+      id: uid('app'),
+      name: String(p.name || 'Приложение').slice(0, 60),
+      icon: String(p.icon || '🧩').slice(0, 4),
+      kind: 'html',
+      html: String(p.html || ''),
+      w: 520, h: 640, trusted: false, perms: ['bus','notify'], created: Date.now(),
+      author: String(p.author || 'Аноним').slice(0, 40),
+      desc: String(p.desc || '').slice(0, 300),
+      project: projectId || null
+    };
+    APPS.push(app);
+    await Store.saveApp(app);
+    return app.id;
+  }
+
+  async function installPayload(p){
+    if(!p || (p.t !== 'app' && p.t !== 'proj')) throw new Error('Это не пакет СОТЫ');
+    if(p.t === 'app'){
+      const id = await addApp(p, ACTIVE);
+      renderDesk();
+      toast('Установлено', p.name + ' · от ' + (p.author || 'Анонима'), p.icon || '🧩');
+      return id;
+    }
+    const pid = uid('prj');
+    const ids = [];
+    for(const a of (p.apps || [])) ids.push(await addApp(a, pid));
+    PROJECTS.push({ id: pid, name: p.name || 'Проект', icon: p.icon || '🗂', desc: p.desc || '', apps: ids });
+    await Store.setMeta('projects', PROJECTS);
+    renderDesk();
+    toast('Проект установлен', p.name + ' · ' + ids.length + ' сот', p.icon || '🗂');
+    return ids[0];
+  }
+
+  async function parseInput(str){
+    const s = String(str || '').trim();
+    if(!s) throw new Error('Пусто');
+    if(s[0] === '{') return JSON.parse(s);
+    const i = s.indexOf('#a='), j = s.indexOf('#p=');
+    if(i >= 0) return JSON.parse(b64d(s.slice(i + 3)));
+    if(j >= 0) return JSON.parse(b64d(s.slice(j + 3)));
+    if(/^[A-Za-z0-9\-_]{40,}$/.test(s)) return JSON.parse(b64d(s));
+    throw new Error('Не похоже на ссылку СОТЫ');
+  }
+
+  function incomingSheet(p, source){
+    const isProj = p.t === 'proj';
+    const count = isProj ? (p.apps || []).length : 1;
+    sheet(`
+      <h2>${isProj ? 'Проект' : 'Приложение'} от ${esc(p.author || 'Анонима')}</h2>
+      <div class="perm"><div class="p-ic">${esc(isProj ? (p.icon || '🗂') : (p.icon || '🧩'))}</div>
+        <div><b>${esc(p.name || 'Без названия')}</b>
+        <span>${esc(p.desc || (isProj ? count + ' приложений в наборе' : 'Приложение для СОТЫ'))}</span></div></div>
+      <p class="lead" style="font-size:12.5px">Код будет работать в песочнице: к другим сотам — только через шину событий.</p>
+      <div class="acts" style="justify-content:space-between">
+        <button class="btn ghost" id="inNo">Не сейчас</button>
+        <button class="btn primary" id="inYes">Установить${count > 1 ? ' · ' + count : ''}</button>
+      </div>`);
+    $('#inNo').onclick = ()=>{ closeSheet(); clearHash(); };
+    $('#inYes').onclick = async ()=>{
+      try{
+        const first = await installPayload(p);
+        closeSheet(); clearHash();
+        if(first) openApp(first);
+      }catch(e){ toast('Не получилось', e.message, '⚠️'); }
+    };
+    if(source) Bus.emit(null, 'share.received', { name: p.name, from: p.author || 'Аноним' });
+  }
+
+  function clearHash(){
+    try{ history.replaceState(null, '', location.pathname); }catch(e){ location.hash = ''; }
+  }
+
+  async function handleHash(){
+    const h = location.hash || '';
+    if(h.indexOf('#a=') === 0 || h.indexOf('#p=') === 0){
+      try{
+        const p = JSON.parse(b64d(h.slice(3)));
+        if(p && p.t) incomingSheet(p, 'link');
+      }catch(e){ toast('Ссылка повреждена', 'Пакет не читается', '⚠️'); }
+    }
+  }
+
+  /* ---------- отправка ---------- */
+  function shareSheet(payload){
+    const link = linkFor(payload);
+    const isProj = payload.t === 'proj';
+    const fileName = (isProj ? 'project' : (payload.name || 'app').replace(/[^\wа-яА-ЯёЁ\- ]/g,'').trim().replace(/\s+/g,'-') || 'app')
+      + (isProj ? '.sotaproj' : '.sota');
+    const postText = isProj
+      ? `🗂 Проект «${payload.name}» — ${(payload.apps||[]).length} приложений для СОТЫ.\n${payload.desc || ''}\n\nОткрой и нажми «Установить»:\n${link}`
+      : `${payload.icon || '🧩'} ${payload.name} — сота для СОТЫ.\n${payload.desc || ''}\n\nОткрой ссылку и нажми «Установить»:\n${link}`;
+
+    sheet(`
+      <h2>Поделиться ${isProj ? 'проектом' : 'сотой'}</h2>
+      <p class="lead">${isProj
+        ? 'Набор приложений уедет одним пакетом — получатель установит всё сразу.'
+        : 'Ссылка открывает СОТУ и предлагает установить. Файл работает офлайн, без ссылки.'}</p>
+      <label>Ссылка</label>
+      <textarea id="shLink" readonly style="min-height:88px;font-size:12px">${esc(link)}</textarea>
+      <div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <button class="btn primary" id="shCopy">Скопировать</button>
+        <button class="btn ghost" id="shFile">Скачать файл</button>
+        <button class="btn ghost" id="shPost">Текст для поста</button>
+      </div>
+      <div class="acts" style="justify-content:space-between;margin-top:16px">
+        <span style="font-size:11px;color:#5D6375">${(link.length/1024).toFixed(1)} КБ · работает без сервера</span>
+        <button class="btn ghost" id="shClose">Готово</button>
+      </div>`);
+
+    const copy = async (text, msg)=>{
+      try{ await navigator.clipboard.writeText(text); toast('Скопировано', msg, '📋'); }
+      catch(e){
+        const ta = $('#shLink'); ta.focus(); ta.select();
+        try{ document.execCommand('copy'); toast('Скопировано', msg, '📋'); }
+        catch(_){ toast('Скопируй вручную', 'Выдели текст в поле', '⚠️'); }
+      }
+    };
+    $('#shCopy').onclick = ()=> copy(link, 'Ссылка');
+    $('#shPost').onclick = ()=> copy(postText, 'Текст для поста');
+    $('#shFile').onclick = ()=>{
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = fileName;
+      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      toast('Файл сохранён', fileName, '💾');
+    };
+    $('#shClose').onclick = closeSheet;
+  }
+
+  /* ---------- панель сообщества ---------- */
+  function openCommunity(tab){
+    sheet(`
+      <h2>Сообщество</h2>
+      <p class="lead">Соты можно передавать ссылкой или файлом, собирать в проекты и ставить из каталога.</p>
+      <div id="socTabs" class="acts" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:14px 0 4px"></div>
+      <div id="socBody" style="min-height:200px"></div>
+      <div class="acts" style="justify-content:space-between;margin-top:18px">
+        <button class="btn ghost" id="socDone">Закрыть</button>
+      </div>`);
+    $('#socDone').onclick = closeSheet;
+    const tabs = [['catalog','Каталог'],['projects','Проекты'],['import','Импорт'],['profile','Профиль']];
+    const bar = $('#socTabs');
+    tabs.forEach(([k,label])=>{
+      const b = document.createElement('button');
+      b.className = 'btn ' + (k === tab ? 'primary' : 'ghost');
+      b.textContent = label;
+      b.onclick = ()=> openCommunity(k);
+      bar.appendChild(b);
+    });
+    ({catalog:tabCatalog, projects:tabProjects, import:tabImport, profile:tabProfile}[tab] || tabCatalog)();
+  }
+
+  async function tabCatalog(){
+    const body = $('#socBody');
+    body.innerHTML = '<p class="lead" style="font-size:13px">Загружаю каталог…</p>';
+    let data = null;
+    try{
+      const r = await fetch('catalog.json', {cache:'no-store'});
+      if(!r.ok) throw new Error('нет файла');
+      data = await r.json();
+    }catch(e){
+      body.innerHTML = `<div class="perm"><div class="p-ic">🌐</div><div>
+        <b>Каталог доступен на сайте</b><span>Открой СОТУ по ссылке вида …/sota/ — и здесь появятся соты от других людей. Локально каталога нет.</span></div></div>`;
+      return;
+    }
+    const list = (data && data.apps) || [];
+    body.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${list.map((a, i)=>`
+        <div style="border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)">
+          <div style="display:flex;gap:9px;align-items:center;margin-bottom:6px">
+            <span style="font-size:20px">${esc(a.icon || '🧩')}</span>
+            <b style="font-size:13.5px">${esc(a.name)}</b>
+          </div>
+          <div style="font-size:11.5px;color:#8E95A8;line-height:1.45;min-height:32px">${esc(a.desc || '')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+            <span style="font-size:11px;color:#5D6375">${esc(a.author || 'сообщество')}</span>
+            <button class="btn primary" data-i="${i}" style="padding:5px 12px;font-size:12px">Установить</button>
+          </div>
+        </div>`).join('')}
+    </div>
+    <p style="font-size:11px;color:#5D6375;margin-top:12px">Каталог — это просто <span class="mono">catalog.json</span> в репозитории. Любой может добавить туда свою соту через пул-реквест.</p>`;
+    body.querySelectorAll('[data-i]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const a = list[+btn.dataset.i];
+        try{
+          const id = await addApp({name:a.name, icon:a.icon, html:a.html, author:a.author, desc:a.desc}, ACTIVE);
+          toast('Установлено из каталога', a.name, a.icon || '🧩');
+          closeSheet();
+          openApp(id);
+        }catch(e){ toast('Ошибка', e.message, '⚠️'); }
+      };
+    });
+  }
+
+  function tabProjects(){
+    const body = $('#socBody');
+    body.innerHTML = `
+      <div class="acts" style="justify-content:flex-start;margin-bottom:10px">
+        ${ACTIVE ? '<button class="btn ghost" id="prAll">← Все соты</button>' : ''}
+      </div>
+      <div id="prList"></div>
+      <div class="divider"></div>
+      <label>Собрать новый проект</label>
+      <input id="prName" type="text" placeholder="Название проекта, например «Мой бизнес»">
+      <div id="prPick" style="max-height:170px;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px">
+        ${APPS.map(a=>`<label style="display:flex;gap:9px;align-items:center;font-size:13px;color:#C9CEDC;text-transform:none;letter-spacing:0;margin:0;font-weight:400;cursor:pointer">
+          <input type="checkbox" data-id="${a.id}" style="width:auto"> ${esc(a.icon||'🧩')} ${esc(a.name)}</label>`).join('')}
+      </div>
+      <div class="acts" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn primary" id="prMake">Создать проект</button>
+      </div>`;
+
+    if(ACTIVE) $('#prAll').onclick = ()=>{ ACTIVE = null; renderDesk(); openCommunity('projects'); };
+
+    const listEl = $('#prList');
+    if(!PROJECTS.length){
+      listEl.innerHTML = '<p class="lead" style="font-size:13px">Проектов пока нет. Проект — это набор сот, который можно передать целиком.</p>';
+    }else{
+      listEl.innerHTML = PROJECTS.map(p=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.09);border-radius:12px;margin-bottom:8px">
+          <span style="font-size:18px">${esc(p.icon||'🗂')}</span>
+          <div style="flex:1">
+            <b style="font-size:13.5px">${esc(p.name)}</b>
+            <div style="font-size:11.5px;color:#5D6375">${p.apps.length} сот</div>
+          </div>
+          <button class="btn ghost" data-show="${p.id}" style="padding:5px 10px;font-size:12px">Показать</button>
+          <button class="btn ghost" data-share="${p.id}" style="padding:5px 10px;font-size:12px">Поделиться</button>
+          <button class="btn ghost" data-del="${p.id}" style="padding:5px 10px;font-size:12px;color:#FF7A6B">✕</button>
+        </div>`).join('');
+      listEl.querySelectorAll('[data-show]').forEach(b=>{ b.onclick = ()=>{ ACTIVE = b.dataset.show; renderDesk(); closeSheet(); toast('Фильтр', 'Показан проект', '🗂'); }; });
+      listEl.querySelectorAll('[data-share]').forEach(b=>{ b.onclick = ()=>{ const p = PROJECTS.find(x=>x.id===b.dataset.share); if(p) shareSheet(packProject(p)); }; });
+      listEl.querySelectorAll('[data-del]').forEach(b=>{ b.onclick = async ()=>{
+        if(!confirm('Удалить проект? Сами приложения останутся на столе.')) return;
+        PROJECTS = PROJECTS.filter(x=>x.id!==b.dataset.del);
+        if(ACTIVE === b.dataset.del) ACTIVE = null;
+        await Store.setMeta('projects', PROJECTS); renderDesk(); openCommunity('projects');
+      };});
+    }
+
+    $('#prMake').onclick = async ()=>{
+      const name = $('#prName').value.trim();
+      const ids = [...body.querySelectorAll('#prPick input:checked')].map(i=>i.dataset.id);
+      if(!name){ toast('Как назвать?', 'Впиши имя проекта', '⚠️'); return; }
+      if(!ids.length){ toast('Пусто', 'Выбери хотя бы одну соту', '⚠️'); return; }
+      const pid = uid('prj');
+      for(const id of ids){
+        const a = byId(id); if(!a) continue;
+        a.project = pid; await Store.saveApp(a);
+      }
+      const pr = {id:pid, name, icon:'🗂', desc:'', apps:ids};
+      PROJECTS.push(pr);
+      await Store.setMeta('projects', PROJECTS);
+      ACTIVE = pid; renderDesk();
+      toast('Проект создан', name + ' · ' + ids.length + ' сот', '🗂');
+      openCommunity('projects');
+    };
+  }
+
+  function tabImport(){
+    const body = $('#socBody');
+    body.innerHTML = `
+      <label>Ссылка или пакет</label>
+      <textarea id="imText" placeholder="Вставь ссылку вида https://…/sota/#a=… или содержимое файла .sota" style="min-height:100px"></textarea>
+      <div class="acts" style="justify-content:flex-start;gap:8px;margin-top:10px">
+        <button class="btn primary" id="imGo">Разобрать</button>
+        <button class="btn ghost" id="imFile">Открыть файл</button>
+      </div>
+      <input type="file" id="imInput" accept=".sota,.sotaproj,.json,application/json" style="display:none">
+      <p style="font-size:11.5px;color:#5D6375;margin-top:14px;line-height:1.6">
+        Пакет — это JSON: имя, иконка, код приложения и подпись автора. Данных из чужой СОТЫ в нём нет.</p>`;
+    const go = async (text)=>{
+      try{
+        const p = await parseInput(text);
+        if(!p || !p.t) throw new Error('Непонятный пакет');
+        incomingSheet(p);
+      }catch(e){ toast('Не читается', e.message, '⚠️'); }
+    };
+    $('#imGo').onclick = ()=> go($('#imText').value);
+    $('#imFile').onclick = ()=> $('#imInput').click();
+    $('#imInput').onchange = (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const r = new FileReader(); r.onload = ()=> go(r.result); r.readAsText(f);
+    };
+  }
+
+  async function tabProfile(){
+    const body = $('#socBody');
+    body.innerHTML = `
+      <label>Как тебя подписывать</label>
+      <input id="pfName" type="text" value="${esc(PROFILE.name || '')}" placeholder="Имя или ник">
+      <p style="font-size:11.5px;color:#5D6375;margin-top:10px;line-height:1.6">
+        Подпись уходит в пакеты, которыми ты делишься. Ничего больше о тебе не сохраняется — ни почты, ни аккаунта.</p>
+      <div class="acts" style="justify-content:flex-end;margin-top:14px">
+        <button class="btn primary" id="pfSave">Сохранить</button>
+      </div>`;
+    $('#pfSave').onclick = async ()=>{
+      PROFILE = { name: $('#pfName').value.trim().slice(0, 40) };
+      await Store.setMeta('profile', PROFILE);
+      toast('Сохранено', PROFILE.name ? 'Подпись: ' + PROFILE.name : 'Подпись убрана', '👤');
+    };
+  }
+
+  /* ---------- полоса проектов ---------- */
+  window.renderProjBar = function(){
+    const bar = document.getElementById('projbar');
+    if(!bar) return;
+    if(!PROJECTS.length){ bar.innerHTML = ''; bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    bar.innerHTML = '';
+    const mk = (label, id)=>{
+      const b = document.createElement('button');
+      b.className = 'chip' + (ACTIVE === id ? ' on' : '');
+      b.textContent = label;
+      b.onclick = ()=>{ ACTIVE = id; renderDesk(); };
+      bar.appendChild(b);
+    };
+    mk('Все', null);
+    PROJECTS.forEach(p => mk((p.icon || '🗂') + ' ' + p.name, p.id));
+  };
+  window.__projShown = shownApps;
+
+  /* ---------- хук из appMenu ---------- */
+  window.SotaShare = {
+    app(a){ shareSheet(packApp(a)); },
+    project(p){ shareSheet(packProject(p)); },
+    receive: incomingSheet,
+    install: installPayload
+  };
+
+  /* ---------- старт ---------- */
+  window.__sotaReady = async function(){
+    try{
+      PROFILE = (await Store.meta('profile', null)) || { name: '' };
+      PROJECTS = (await Store.meta('projects', [])) || [];
+      renderDesk();
+      handleHash();
+    }catch(e){ console.warn('[СОТА] community', e); }
+  };
+
+  window.addEventListener('hashchange', handleHash);
+
+  const socBtn = document.getElementById('socBtn');
+  if(socBtn) socBtn.onclick = ()=> openCommunity('catalog');
+})();
 </script>
 </body>
 </html>
