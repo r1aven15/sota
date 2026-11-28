@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#07080B">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="НУКЛОН">
 <meta name="description" content="НУКЛОН — карманная среда для приложений, которые ты сделал с ИИ. Локально, офлайн, без аккаунтов.">
 <title>НУКЛОН — среда для твоих приложений</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFD166'/%3E%3Cstop offset='1' stop-color='%23FF8A3D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M50 6 92 30v40L50 94 8 70V30z' fill='url(%23g)'/%3E%3Cpath d='M50 30 70 41v22L50 74 30 63V41z' fill='%230A0B0F' opacity='.85'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -1954,15 +1958,30 @@ async function deleteApp(app){
   toast('Удалено', app.name, '🗑');
 }
 
+/* В Android-сборке blob-скачивание не работает, файл пишет нативная часть. */
+function saveFile(fileName, text, mime){
+  try{
+    if(window.NuklonNative && window.NuklonNative.saveFile){
+      if(window.NuklonNative.saveFile(fileName, text) === 'ok'){
+        toast('Файл сохранён', 'Загрузки → ' + fileName, '💾');
+        return true;
+      }
+    }
+  }catch(_){}
+  const blob = new Blob([text], {type: mime || 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  return false;
+}
+
 async function exportAll(){
   try{
     const data = await Store.dump();
-    const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'sota-backup-' + new Date().toISOString().slice(0,10) + '.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    const name = 'sota-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    if(saveFile(name, JSON.stringify(data))) return;
     toast('Копия сохранена', 'Файл уже скачивается', '💾');
   }catch(e){ toast('Ошибка экспорта', e.message, '⚠️'); }
 }
@@ -2254,10 +2273,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     $('#shCopy').onclick = ()=> copy(link, 'Ссылка');
     $('#shPost').onclick = ()=> copy(postText, 'Текст для поста');
     $('#shFile').onclick = ()=>{
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = fileName;
-      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      if(saveFile(fileName, JSON.stringify(payload, null, 2), 'application/json')) return;
       toast('Файл сохранён', fileName, '💾');
     };
     $('#shClose').onclick = closeSheet;
@@ -3016,6 +3032,32 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     }
   }, true);
 })();
+</script>
+
+<script>
+/* Android: системная кнопка «назад» сначала закрывает связь или окно. */
+window.__nuklonBack = function(){
+  try{
+    const sh = document.getElementById('sheet');
+    if(sh && sh.classList.contains('show')){ closeSheet(); return 'handled'; }
+    let top = null;
+    instances.forEach(i=>{ if(!top || (+i.win.style.zIndex || 0) > (+top.win.style.zIndex || 0)) top = i; });
+    if(top){
+      const btn = top.win.querySelector('[data-w="close"]');
+      if(btn) btn.click();
+      return 'handled';
+    }
+  }catch(e){}
+  return 'exit';
+};
+</script>
+
+<script>
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
 </script>
 
 </body>
