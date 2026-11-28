@@ -402,6 +402,13 @@ input,textarea,select{font:inherit;color:inherit}
 body.linking .tile-socket{opacity:0!important}
 .wbtn.back{width:auto!important;padding:0 10px;gap:6px;display:flex;align-items:center;font-size:12px;font-weight:650;
   color:var(--text);background:rgba(255,255,255,.07)}
+.lw-step{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:14px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);margin-bottom:8px}
+.lw-n{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
+  font-size:11px;font-weight:800;color:#1A1000;background:linear-gradient(150deg,var(--honey2),var(--ember));margin-top:2px}
+.lw-lbl{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted2);margin-bottom:5px}
+.lw-preview{margin-top:10px;padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.5;
+  background:rgba(70,224,255,.07);border:1px solid rgba(70,224,255,.22);color:#D8ECF5}
 body.linking::after{content:'Отпусти на другом приложении';position:fixed;left:50%;bottom:calc(100px + var(--safe-b));
   transform:translateX(-50%);background:#14171F;border:1px solid #2A2F3B;color:#E8EAF0;font-size:12px;
   padding:8px 14px;border-radius:999px;z-index:200;pointer-events:none}
@@ -510,19 +517,10 @@ body.linking .tile{touch-action:none}
   </div>
   <div class="dr-body" id="busList"></div>
   <div class="dr-sect">СВЯЗИ</div>
-  <div id="rulesList" style="padding:0 14px 8px"></div>
-  <div style="padding:0 14px 18px;display:grid;gap:7px">
-    <input id="ruleEvent" type="text" list="ruleTopics" placeholder="событие, например kopilka.goal">
-    <datalist id="ruleTopics"></datalist>
-    <select id="ruleAct">
-      <option value="notify">Уведомление в НУКЛОНУ</option>
-      <option value="toast">Всплывающее сообщение</option>
-      <option value="open">Открыть приложение</option>
-    </select>
-    <select id="ruleApp"></select>
-    <input id="ruleText" type="text" placeholder="текст: Цель выполнена — {sum} ₽">
-    <button class="btn primary" id="ruleAdd" type="button">Добавить связь</button>
-    <button class="btn" id="ruleHelp" type="button" style="margin-top:2px">Как связать приложения?</button>
+  <div id="rulesList" style="padding:0 14px 6px"></div>
+  <div style="padding:0 14px 18px;display:grid;gap:8px">
+    <button class="btn primary" id="newLink" type="button">＋ Новая связь</button>
+    <button class="btn" id="ruleHelp" type="button">Как это работает?</button>
   </div>
 </aside>
 
@@ -1797,7 +1795,7 @@ function renderBus(){
         <div class="bus-flow">
           <span class="chip honey">${esc(ev.from.icon)} ${esc(ev.from.name)}</span>
           <span class="bus-arrow">→</span>
-          <span class="bus-topic">${esc(ev.topic)}</span>
+          <span class="bus-topic" title="${esc(ev.topic)}">${esc(humanTopic(ev.topic))}</span>
           ${to?`<span class="chip mint" style="margin-left:5px">${to}</span>`:''}
           ${pay?`<span class="bus-pay">${esc(pay)}</span>`:''}
         </div>
@@ -2483,6 +2481,41 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     return [...set];
   }
 
+  const HUMAN = {
+    'alarm.ring':'Будильник звонит',
+    'goal.completed':'Цель выполнена',
+    'goal.reached':'Цель достигнута',
+    'budget.changed':'Изменился бюджет',
+    'budget.limit':'Превышен лимит бюджета',
+    'habits.done':'Все привычки отмечены',
+    'habits.item':'Отмечена привычка',
+    'water.goal':'Выпита дневная норма воды',
+    'share.received':'Пришло новое приложение',
+    'kopilka.goal':'Накоплена нужная сумма',
+    'timer.done':'Таймер закончился',
+    'task.done':'Задача выполнена',
+    'demo.ring':'Демо-событие',
+    'app.goals':'Открыты цели'
+  };
+
+  function appOfTopic(topic){
+    for(const a of APPS){
+      const code = a.html || '';
+      if(code.indexOf("'" + topic + "'") >= 0 || code.indexOf('"' + topic + '"') >= 0) return a;
+    }
+    return null;
+  }
+
+  function humanTopic(topic){
+    if(HUMAN[topic]) return HUMAN[topic];
+    const parts = String(topic || '').split(/[._\-]+/).filter(Boolean);
+    const tail = parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] || topic);
+    const a = appOfTopic(topic);
+    return a ? a.name + ': ' + tail : tail;
+  }
+
+  window.humanTopic = humanTopic;
+
   function sub(txt, ev){
     return String(txt||'').replace(/\{(\w+)\}/g, (m,k)=>{
       const v = ev && ev.payload ? ev.payload[k] : null;
@@ -2512,11 +2545,11 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     box.innerHTML = rules.length ? rules.map(r=>`
       <div class="rule">
         <div style="flex:1">
-          <div class="rule-t"><span class="chip honey">${esc(r.event)}</span><span class="bus-arrow">→</span><span class="chip mint">${esc(ACT_LABEL[r.action]||'')}</span></div>
-          <div class="rule-x">${esc(r.text||'')}</div>
+          <div class="rule-t"><span style="color:var(--muted2);font-size:11px">Когда</span> <b>${esc(humanTopic(r.event))}</b></div>
+          <div class="rule-x">→ ${esc(ACT_LABEL[r.action]||'')}${r.text ? ': ' + esc(r.text) : ''}</div>
         </div>
         <button class="wbtn x" data-del="${r.id}" title="Удалить">✕</button>
-      </div>`).join('') : '<div class="bus-empty">Связей пока нет.<br>Правило: <b>когда событие</b> — <b>что сделать</b>.</div>';
+      </div>`).join('') : '<div class="bus-empty">Связей пока нет.<br>Связь — это одно предложение: <b>когда</b> что-то случилось — <b>сделай</b> вот это.</div>';
     box.querySelectorAll('[data-del]').forEach(b=> b.onclick = ()=>{
       rules = rules.filter(x=>x.id!==b.dataset.del); save(); renderRules();
     });
@@ -2570,18 +2603,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
 
   document.addEventListener('click', e=>{
     const t = e.target;
-    if(t.id === 'ruleAdd'){
-      const ev = (document.getElementById('ruleEvent').value||'').trim();
-      const act = document.getElementById('ruleAct').value;
-      const app = document.getElementById('ruleApp').value;
-      const txt = (document.getElementById('ruleText').value||'').trim();
-      if(!ev){ toast('Нужно событие', 'Например kopilka.goal', '⚠️'); return; }
-      rules.push({id:'r'+Date.now(), event:ev, action:act, appId:act==='open'?app:'', text:txt});
-      save(); renderRules();
-      document.getElementById('ruleEvent').value='';
-      document.getElementById('ruleText').value='';
-      toast('Связь добавлена', ev + ' → ' + (ACT_LABEL[act]||act), '🔗');
-    }
+    if(t.id === 'newLink' && window.connectSheet) window.connectSheet();
     if(t.id === 'ruleHelp') linkHelp();
     if(t.closest && t.closest('[data-open="busDrawer"]')) setTimeout(renderRules, 40);
   });
@@ -2758,47 +2780,106 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
   document.addEventListener('click', e=>{ if(justLinked){ e.stopPropagation(); e.preventDefault(); } }, true);
 
   function connectSheet(aId, bId){
-    const A = APPS.find(x=>x.id === aId), B = APPS.find(x=>x.id === bId);
-    if(!A || !B) return;
-    const ea = eventsOf(aId), eb = eventsOf(bId);
-    const row = (app, ev, other)=> '<button class="btn ghost" data-link="' + esc(app.id) + '|' + esc(ev) + '" '
-      + 'style="justify-content:flex-start;text-align:left;font-size:12px">'
-      + esc(app.icon||'🧩') + ' ' + esc(app.name) + ' → <b>' + esc(ev) + '</b></button>';
-    const listA = ea.emits.map(ev=> row(A, ev, B)).join('');
-    const listB = eb.emits.map(ev=> row(B, ev, A)).join('');
-    const none = '<div class="perm" style="margin:6px 0"><div class="p-ic">🧩</div><div>'
-      + '<b>Эта Нуклон ничего не сообщает</b><span>Она не отправляет события — связать не с чем. Попроси ИИ добавить одну строку.</span></div></div>';
+    const A = APPS.find(x=>x.id === aId) || null;
+    const B = APPS.find(x=>x.id === bId) || null;
 
-    sheet('<h2>' + esc(A.icon||'') + ' ' + esc(A.name) + ' ↔ ' + esc(B.icon||'') + ' ' + esc(B.name) + '</h2>'
-      + '<p class="lead">Выбери, на что реагировать. Правило сохранится и будет работать как уведомление.</p>'
-      + '<label>' + esc(A.name) + ' сообщает о событиях</label>'
-      + (ea.emits.length ? '<div style="display:grid;gap:6px">' + listA + '</div>' : none)
-      + '<label>' + esc(B.name) + ' сообщает о событиях</label>'
-      + (eb.emits.length ? '<div style="display:grid;gap:6px">' + listB + '</div>' : none)
-      + '<label>Или своё событие</label>'
-      + '<input id="pairEvent" type="text" placeholder="например kopilka.goal">'
-      + '<input id="pairText" type="text" placeholder="текст уведомления: Готово — {sum} ₽">'
-      + '<div class="acts" style="justify-content:space-between;margin-top:16px">'
-      + '<button class="btn ghost" id="pairHelp">Промпт для ИИ</button>'
-      + '<button class="btn primary" id="pairAdd">Добавить связь</button></div>');
-
-    document.getElementById('pairHelp').onclick = ()=>{ closeSheet(); setTimeout(()=> window.linkHelp && window.linkHelp(), 120); };
-    document.getElementById('pairAdd').onclick = ()=>{
-      const ev = (document.getElementById('pairEvent').value || '').trim();
-      const tx = (document.getElementById('pairText').value || '').trim();
-      if(!ev){ toast('Нужно событие', 'Выбери сверху или впиши своё', '⚠️'); return; }
-      window.SotaRules.add({id:'r'+Date.now(), event:ev, action:'notify', appId:'', text:tx || ev});
-      closeSheet();
-      toast('Связь добавлена', ev + ' → уведомление в НУКЛОНУ', '🔗');
-    };
-    document.querySelectorAll('[data-link]').forEach(b=> b.onclick = ()=>{
-      const [appId, ev] = b.dataset.link.split('|');
-      const app = APPS.find(x=>x.id === appId);
-      window.SotaRules.add({id:'r'+Date.now(), event:ev, action:'notify', appId:'', text:(app.icon||'') + ' ' + app.name + ': ' + ev});
-      closeSheet();
-      toast('Связь добавлена', app.name + ' → уведомление', '🔗');
+    const items = [];
+    const seen = new Set();
+    APPS.forEach(a=>{
+      eventsOf(a.id).emits.forEach(ev=>{
+        if(seen.has(ev)) return;
+        seen.add(ev);
+        items.push({ev, app:a});
+      });
     });
+    if(!items.length){
+      sheet('<h2>Связать пока нечего</h2>'
+        + '<p class="lead">Ни одно приложение ещё не сообщает о событиях. Приложение должно «уметь говорить», чтобы на него можно было реагировать.</p>'
+        + '<div class="perm" style="margin:6px 0"><div class="p-ic">🧩</div><div><b>Что делать</b>'
+        + '<span>Скопируй промпт и отправь его в ИИ вместе с кодом приложения — он добавит одну строку.</span></div></div>'
+        + '<div class="acts"><button class="btn ghost" id="lwHelp2">Промпт для ИИ</button>'
+        + '<button class="btn primary" id="lwClose2">Понятно</button></div>');
+      document.getElementById('lwHelp2').onclick = ()=>{ closeSheet(); setTimeout(()=> window.linkHelp && window.linkHelp(), 120); };
+      document.getElementById('lwClose2').onclick = closeSheet;
+      return;
+    }
+
+    if(A){
+      const mine = eventsOf(A.id).emits;
+      items.sort((x, y)=> (mine.indexOf(y.ev) - mine.indexOf(x.ev)));
+    }
+    const preferred = A ? (eventsOf(A.id).emits[0] || items[0].ev) : items[0].ev;
+    const opts = items.map(it=>'<option value="' + esc(it.ev) + '"' + (it.ev === preferred ? ' selected' : '') + '>'
+      + esc(it.app.icon || '') + ' ' + esc(window.humanTopic(it.ev)) + '</option>').join('');
+    const appOpts = APPS.map(a=>'<option value="' + esc(a.id) + '"' + (B && a.id === B.id ? ' selected' : '') + '>'
+      + esc(a.icon || '') + ' ' + esc(a.name) + '</option>').join('');
+
+    sheet('<h2>Связать приложения</h2>'
+      + '<p class="lead">Одно предложение: когда это случится — сделай вот это. Ничего выбирать из кода не нужно.</p>'
+
+      + '<div class="lw-step"><span class="lw-n">1</span><div style="flex:1">'
+      + '<div class="lw-lbl">Когда</div>'
+      + '<select id="lwWhen">' + opts + '</select></div></div>'
+
+      + '<div class="lw-step"><span class="lw-n">2</span><div style="flex:1">'
+      + '<div class="lw-lbl">Сделай</div>'
+      + '<select id="lwDo">'
+      + '<option value="notify">Показать уведомление в НУКЛОНЕ</option>'
+      + '<option value="toast">Показать сообщение поверх экрана</option>'
+      + '<option value="open">Открыть приложение</option>'
+      + '</select>'
+      + '<select id="lwOpen" style="margin-top:6px;display:none">' + appOpts + '</select>'
+      + '</div></div>'
+
+      + '<div class="lw-step"><span class="lw-n">3</span><div style="flex:1">'
+      + '<div class="lw-lbl">Текст сообщения</div>'
+      + '<input id="lwText" type="text" placeholder="например: Будильник звонит — вставай"></div></div>'
+
+      + '<div id="lwPreview" class="lw-preview"></div>'
+
+      + '<div class="acts" style="justify-content:space-between;margin-top:16px">'
+      + '<button class="btn ghost" id="lwHelp">Не получается?</button>'
+      + '<button class="btn primary" id="lwSave">Готово</button></div>');
+
+    const when = document.getElementById('lwWhen');
+    const act = document.getElementById('lwDo');
+    const openSel = document.getElementById('lwOpen');
+    const txt = document.getElementById('lwText');
+    const prev = document.getElementById('lwPreview');
+
+    const actLabel = ()=> ({
+      notify:'уведомление', toast:'сообщение поверх экрана',
+      open:'открыть ' + (APPS.find(a=>a.id === openSel.value) || {name:'приложение'}).name
+    })[act.value];
+
+    function refresh(fill){
+      if(fill) txt.value = window.humanTopic(when.value);
+      openSel.style.display = act.value === 'open' ? '' : 'none';
+      prev.innerHTML = 'Получится так: <b>когда ' + esc(window.humanTopic(when.value).toLowerCase())
+        + '</b> → ' + esc(actLabel()) + (txt.value ? ' «' + esc(txt.value) + '»' : '');
+    }
+
+    when.onchange = ()=> refresh(true);
+    act.onchange = ()=> refresh(false);
+    openSel.onchange = ()=> refresh(false);
+    txt.oninput = ()=> refresh(false);
+    refresh(true);
+
+    document.getElementById('lwHelp').onclick = ()=>{ closeSheet(); setTimeout(()=> window.linkHelp && window.linkHelp(), 120); };
+    document.getElementById('lwSave').onclick = ()=>{
+      window.SotaRules.add({
+        id:'r' + Date.now(),
+        event: when.value,
+        action: act.value,
+        appId: act.value === 'open' ? openSel.value : '',
+        text: (txt.value || window.humanTopic(when.value)).trim()
+      });
+      closeSheet();
+      toast('Связь готова', window.humanTopic(when.value) + ' → ' + actLabel(), '🔗');
+    };
   }
+
+  window.connectSheet = connectSheet;
 
   /* гнездо: тап по иконке связи, потом тап по второму нуклону */
   let pickSrc = null;
