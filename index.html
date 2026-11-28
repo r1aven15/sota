@@ -23,6 +23,7 @@
   --text:#EEF0F6; --muted:#868CA0; --muted2:#5D6375;
   --r:22px; --r-sm:14px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
   --shadow:0 40px 90px rgba(0,0,0,.62), 0 2px 0 rgba(255,255,255,.03) inset;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -126,7 +127,8 @@ input,textarea,select{font:inherit;color:inherit}
 .chip.on{background:rgba(242,160,61,.16);border-color:rgba(242,160,61,.5);color:#FFC46B}
 #desk{
   position:relative; z-index:1; flex:1; overflow-y:auto; overflow-x:hidden;
-  padding:22px 18px calc(120px + var(--safe-b)); height:100%;
+  padding:22px calc(18px + var(--safe-r)) calc(120px + var(--safe-b)) calc(18px + var(--safe-l));
+  height:100%;
 }
 #desk::-webkit-scrollbar{width:0}
 .tile{
@@ -434,6 +436,15 @@ body.linking .tile{touch-action:none}
 .rule-x{flex:1;font-size:12px;color:var(--muted2);margin-top:4px}
 .codebox{background:var(--ink2);border:1px solid var(--line2);border-radius:12px;padding:12px;
   font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow:auto}
+/* планшеты и узкие ноутбуки: шапка не должна упираться в край */
+@media (max-width:1024px){ .clock{display:none} }
+@media (max-width:900px){
+  #bar{gap:10px;padding-left:calc(14px + var(--safe-l));padding-right:calc(14px + var(--safe-r))}
+  #searchBtn{max-width:260px}
+  .word{font-size:15px;letter-spacing:.18em}
+  .ico{width:36px;height:36px}
+}
+
 /* узкие телефоны: в шапке должны помещаться все кнопки без обрезки */
 @media (max-width:430px){
   #bar{padding:0 8px;gap:6px}
@@ -445,8 +456,21 @@ body.linking .tile{touch-action:none}
   #searchBtn{height:34px;padding:0 8px;min-width:36px}
 }
 
+@media (max-width:520px){
+  .card{padding:18px;border-radius:20px}
+  .row2{flex-direction:column;gap:0}
+  .acts{gap:8px}
+  .acts .btn{flex:1 1 auto}
+  .card h2{font-size:17px}
+  .card .lead{font-size:12.5px}
+}
+@media (max-width:360px){
+  .word{display:none}
+  #bar{gap:4px}
+  .ico{width:32px;height:32px}
+}
 @media (max-width:720px){
-  #bar{height:58px;padding:0 12px;gap:8px}
+  #bar{height:58px;gap:8px;padding-left:calc(12px + var(--safe-l));padding-right:calc(12px + var(--safe-r))}
   .word{font-size:14px;letter-spacing:.18em}
   .word em{display:none}
   .mark{width:28px;height:32px}
@@ -460,6 +484,8 @@ body.linking .tile{touch-action:none}
   .dk{width:38px;height:44px}
   .win{border-radius:0!important;border:0}
   .win-head{height:calc(50px + var(--safe-t));padding-top:var(--safe-t);cursor:default}
+  .wbtn[data-w="min"],.wbtn[data-w="max"]{display:none}
+  .wbtn{width:34px;height:34px}
   .win-resize{display:none}
   .drawer{width:100%}
   #palette{padding:8vh 12px 12px}
@@ -814,29 +840,42 @@ function layoutDesk(){
   const tiles = $$('.tile', grid);
   if(!tiles.length) return;
   const W = grid.clientWidth || $('#desk').clientWidth;
-  const small = W < 560;
-  const hw = small ? 74 : 96;
+  const n = tiles.length;
+  const phone = W < 560;
+  let hw, cols;
+
+  if(phone){
+    // на телефоне плитки крупные и квадратом: палец должен попадать без прицела
+    cols = Math.min(3, Math.max(2, Math.ceil(Math.sqrt(n))));
+    hw = Math.round((W - 26) / cols) - 6;
+    hw = Math.max(82, Math.min(hw, 124));
+  }else{
+    hw = W < 1024 ? 124 : 108;
+    cols = Math.max(2, Math.floor((W - 6) / (hw + 10)));
+  }
+
   const hh = Math.round(hw * 1.1547);
-  const stepX = hw + (small ? 3 : 9);
-  const stepY = Math.round(hh * 0.75) + (small ? 2 : 5);
-  const cols = Math.max(2, Math.floor((W - 6) / stepX));
-  const rows = Math.ceil(tiles.length / cols);
+  const stepX = hw + (phone ? 2 : 10);
+  const stepY = Math.round(hh * 0.78) + (phone ? 12 : 8);
+  const shift = phone ? 0 : stepX / 2;
+  const rows = Math.ceil(n / cols);
   const contentH = (rows - 1) * stepY + hh;
   const deskH = $('#desk').clientHeight || 0;
-  const offY = Math.max(0, Math.round((deskH - contentH) / 2) - 60);
+  const offY = Math.max(6, Math.round((deskH - contentH) / 2) - (phone ? 40 : 60));
+
   tiles.forEach((t,i)=>{
     const row = Math.floor(i / cols), col = i % cols;
-    const inRow = Math.min(cols, tiles.length - row * cols);
-    const rowW = inRow * stepX - (stepX - hw) + (row % 2 ? stepX/2 : 0);
+    const inRow = Math.min(cols, n - row * cols);
+    const rowW = inRow * stepX - (stepX - hw) + (row % 2 ? shift : 0);
     const offX = Math.max(3, (W - rowW) / 2);
-    const x = offX + col * stepX + (row % 2 ? stepX/2 : 0);
+    const x = offX + col * stepX + (row % 2 ? shift : 0);
     const y = offY + row * stepY;
     t.style.setProperty('--hw', hw + 'px');
     t.style.setProperty('--hh', hh + 'px');
     t.style.width = hw + 'px';
     t.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   });
-  grid.style.height = (offY + contentH + 30) + 'px';
+  grid.style.height = (offY + contentH + 40) + 'px';
 }
 
 /* ---------------- DOCK ---------------- */
