@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#07080B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="СОТА — карманная среда для приложений, которые ты сделал с ИИ. Локально, офлайн, без аккаунтов.">
-<title>СОТА — среда для твоих приложений</title>
+<meta name="description" content="НУКЛОН — карманная среда для приложений, которые ты сделал с ИИ. Локально, офлайн, без аккаунтов.">
+<title>НУКЛОН — среда для твоих приложений</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFD166'/%3E%3Cstop offset='1' stop-color='%23FF8A3D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M50 6 92 30v40L50 94 8 70V30z' fill='url(%23g)'/%3E%3Cpath d='M50 30 70 41v22L50 74 30 63V41z' fill='%230A0B0F' opacity='.85'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -15,6 +15,7 @@
   --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.13);
   --honey:#FFB020; --honey2:#FFD166; --ember:#FF8A3D;
   --mint:#38D9A9; --coral:#FF7A6B; --violet:#9B8CFF;
+  --plasma:#46E0FF; --plasma2:#A5F3FF;
   --text:#EEF0F6; --muted:#868CA0; --muted2:#5D6375;
   --r:22px; --r-sm:14px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
@@ -25,19 +26,25 @@ html,body{height:100%}
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;
   background:
-    radial-gradient(1000px 560px at 6% -14%, rgba(255,176,32,.15), transparent 62%),
-    radial-gradient(820px 560px at 98% 4%, rgba(56,217,169,.10), transparent 60%),
-    radial-gradient(1200px 900px at 50% 118%, rgba(155,140,255,.10), transparent 62%),
-    var(--ink);
+    radial-gradient(760px 520px at 50% 44%, rgba(255,176,32,.075), transparent 62%),
+    radial-gradient(1100px 760px at 50% 48%, rgba(70,224,255,.055), transparent 66%),
+    radial-gradient(900px 600px at 8% -10%, rgba(155,140,255,.07), transparent 60%),
+    #05060A;
   color:var(--text); overflow:hidden; position:fixed; inset:0;
   -webkit-font-smoothing:antialiased; letter-spacing:-.01em;
 }
 body::before{
-  content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.05;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath d='M28 0 52 14v28L28 56 4 42V14z' fill='none' stroke='%23FFB020' stroke-width='1'/%3E%3C/svg%3E");
-  background-size:56px 64px;
-  mask-image:radial-gradient(1100px 700px at 50% 0%,#000 20%,transparent 78%);
-  -webkit-mask-image:radial-gradient(1100px 700px at 50% 0%,#000 20%,transparent 78%);
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:repeating-radial-gradient(circle at 50% 46%,
+    rgba(160,200,255,.085) 0 1px, transparent 1px 132px);
+  mask-image:radial-gradient(circle at 50% 46%, #000 8%, rgba(0,0,0,.55) 46%, transparent 74%);
+  -webkit-mask-image:radial-gradient(circle at 50% 46%, #000 8%, rgba(0,0,0,.55) 46%, transparent 74%);
+}
+body::after{
+  content:''; position:fixed; left:50%; top:46%; width:min(70vw,720px); height:min(70vw,720px);
+  transform:translate(-50%,-50%); pointer-events:none; z-index:0;
+  background:radial-gradient(circle, rgba(255,176,32,.13) 0%, rgba(255,138,61,.05) 34%, transparent 68%);
+  filter:blur(4px);
 }
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
@@ -54,21 +61,24 @@ input,textarea,select{font:inherit;color:inherit}
   backdrop-filter:blur(24px) saturate(170%); -webkit-backdrop-filter:blur(24px) saturate(170%);
   border-bottom:1px solid var(--line); flex-shrink:0;
 }
-.brand{display:flex;align-items:center;gap:10px;user-select:none;cursor:pointer}
+.brand{display:flex;align-items:center;gap:16px;user-select:none;cursor:pointer;padding-right:2px}
 .mark{
-  width:34px;height:38px; position:relative; flex-shrink:0;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(150deg,var(--honey2),var(--ember));
+  width:30px;height:30px; position:relative; flex-shrink:0; border-radius:50%;
+  background:radial-gradient(circle at 34% 30%, #FFF3D6, var(--honey2) 34%, var(--ember) 88%);
+  box-shadow:0 0 15px rgba(255,176,32,.55), 0 0 34px rgba(255,138,61,.28);
   display:grid;place-items:center;
-  filter:drop-shadow(0 4px 14px rgba(255,138,61,.45));
+}
+.mark::before{
+  content:''; position:absolute; inset:-6px; border-radius:50%;
+  border:1px solid rgba(70,224,255,.55);
+  transform:rotate(-26deg) scaleY(.44);
 }
 .mark::after{
-  content:''; position:absolute; inset:3px;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(150deg,#1A1408,#0C0D12);
+  content:''; position:absolute; top:50%; right:-6px; width:4px;height:4px; border-radius:50%;
+  background:var(--plasma); box-shadow:0 0 9px var(--plasma); transform:translateY(-50%);
 }
-.mark i{position:relative;z-index:1;width:9px;height:9px;border-radius:50%;
-  background:linear-gradient(150deg,var(--honey2),var(--ember));box-shadow:0 0 12px rgba(255,176,32,.9)}
+.mark i{position:relative;z-index:1;width:7px;height:7px;border-radius:50%;
+  background:#FFFDF6;opacity:.9;box-shadow:0 0 10px rgba(255,255,255,.9)}
 .word{font-weight:800;font-size:17px;letter-spacing:.24em;line-height:1}
 .word em{font-style:normal;font-size:9px;letter-spacing:.1em;color:var(--honey);
   border:1px solid rgba(255,176,32,.35);border-radius:5px;padding:2px 4px;margin-left:6px;
@@ -129,25 +139,29 @@ input,textarea,select{font:inherit;color:inherit}
 .tile:active .tile-in{transform:scale(.96)}
 .hex{
   position:relative; display:grid; place-items:center;
-  width:var(--hw,96px); height:var(--hh,111px);
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.045));
+  width:calc(var(--hw,96px) * .8); height:calc(var(--hw,96px) * .8); border-radius:50%; margin-bottom:2px;
+  background:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.035));
   flex-shrink:0;
 }
 .hex::before{
-  content:''; position:absolute; inset:1.5px;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(160deg,#191C25 0%,#0E1016 70%);
+  content:''; position:absolute; inset:1.5px; border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,#1A1D26 0%,#0B0D13 74%);
   transition:.2s;
 }
-.tile:hover .hex::before{background:linear-gradient(160deg,#20242F 0%,#111319 70%)}
+.hex::after{
+  content:''; position:absolute; inset:-8px; border-radius:50%;
+  border:1px solid rgba(70,224,255,.3); transform:rotate(-24deg) scaleY(.5);
+  transition:.25s; pointer-events:none;
+}
+.tile:hover .hex::before{background:radial-gradient(circle at 50% 26%,#232733 0%,#10131A 76%)}
+.tile:hover .hex::after{border-color:rgba(70,224,255,.85);box-shadow:0 0 20px rgba(70,224,255,.3)}
 .hex .glyph{position:relative;z-index:1;font-size:25px;line-height:1;
   filter:saturate(1.1) drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .hex .glyph.txt{font-size:18px;font-weight:800;letter-spacing:-.02em;
   background:linear-gradient(150deg,var(--honey2),var(--ember));
   -webkit-background-clip:text;background-clip:text;color:transparent}
 .tile .label{
-  position:relative;z-index:1;font-size:11px;font-weight:600;line-height:1.25;color:var(--text);
+  position:relative;z-index:1;margin-top:3px;font-size:11px;font-weight:600;line-height:1.25;color:var(--text);
   max-width:94px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   text-shadow:0 1px 6px rgba(0,0,0,.8); pointer-events:none;
 }
@@ -161,7 +175,7 @@ input,textarea,select{font:inherit;color:inherit}
   position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:14px; color:var(--muted2); text-align:center; padding:40px; line-height:1.7; font-size:14px;
 }
-.empty .hex-big{width:96px;height:111px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+.empty .hex-big{width:96px;height:96px;border-radius:50%;
   background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:34px;opacity:.7}
 
 /* ============ DOCK ============ */
@@ -354,11 +368,16 @@ input,textarea,select{font:inherit;color:inherit}
   padding:20px;background:rgba(6,7,10,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow-y:auto}
 #welcome.show{display:flex}
 .wel{width:min(520px,100%);text-align:center;animation:pop .4s cubic-bezier(.2,.9,.3,1.1);margin:auto}
-.wel .big-mark{width:88px;height:100px;margin:0 auto 22px;position:relative;
-  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(150deg,var(--honey2),var(--ember));display:grid;place-items:center;
-  filter:drop-shadow(0 16px 44px rgba(255,138,61,.45))}
-.wel .big-mark i{width:18px;height:18px;border-radius:50%;background:var(--ink);opacity:.85}
+.wel .big-mark{width:84px;height:84px;margin:0 auto 26px;position:relative;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%, #FFF6E0, var(--honey2) 32%, var(--ember) 88%);
+  display:grid;place-items:center;
+  box-shadow:0 0 40px rgba(255,176,32,.45), 0 0 90px rgba(255,138,61,.28)}
+.wel .big-mark::before{content:'';position:absolute;inset:-22px;border-radius:50%;
+  border:1px solid rgba(70,224,255,.5);transform:rotate(-26deg) scaleY(.38)}
+.wel .big-mark::after{content:'';position:absolute;top:50%;right:-24px;width:9px;height:9px;border-radius:50%;
+  background:var(--plasma);box-shadow:0 0 14px var(--plasma);transform:translateY(-46%)}
+.wel .big-mark i{width:16px;height:16px;border-radius:50%;background:#FFFDF6;opacity:.92;
+  box-shadow:0 0 18px rgba(255,255,255,.9)}
 .wel h1{font-size:34px;font-weight:850;letter-spacing:.22em;margin-bottom:10px;
   background:linear-gradient(150deg,#fff,var(--honey2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .wel p{font-size:14.5px;color:var(--muted);line-height:1.65;margin-bottom:24px}
@@ -430,7 +449,7 @@ body.linking .tile{touch-action:none}
 <header id="bar">
   <div class="brand" id="brandBtn">
     <div class="mark"><i></i></div>
-    <div class="word">СОТА<em>v2</em></div>
+    <div class="word">НУКЛОН<em>v2</em></div>
   </div>
   <button id="searchBtn" aria-label="Поиск">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -496,7 +515,7 @@ body.linking .tile{touch-action:none}
     <input id="ruleEvent" type="text" list="ruleTopics" placeholder="событие, например kopilka.goal">
     <datalist id="ruleTopics"></datalist>
     <select id="ruleAct">
-      <option value="notify">Уведомление в СОТЕ</option>
+      <option value="notify">Уведомление в НУКЛОНУ</option>
       <option value="toast">Всплывающее сообщение</option>
       <option value="open">Открыть приложение</option>
     </select>
@@ -531,10 +550,10 @@ body.linking .tile{touch-action:none}
 <div id="welcome">
   <div class="wel">
     <div class="big-mark"><i></i></div>
-    <h1>СОТА</h1>
+    <h1>НУКЛОН</h1>
     <p>Твои приложения живут здесь. Сделал с ИИ — вставил — пользуешься.<br>Локально, офлайн, без аккаунтов.</p>
     <div class="feats">
-      <div class="feat"><div class="f-ic">🐝</div><div><b>Соты, а не папки</b><span>каждое приложение — отдельная сота на твоём столе</span></div></div>
+      <div class="feat"><div class="f-ic">⚛️</div><div><b>Нуклоны, а не папки</b><span>каждое приложение — отдельный нуклон на твоём столе</span></div></div>
       <div class="feat"><div class="f-ic">⚡</div><div><b>Приложения связаны</b><span>будильник будит привычки, цель двигает бюджет</span></div></div>
       <div class="feat"><div class="f-ic">🔒</div><div><b>Данные только у тебя</b><span>никаких серверов и регистраций, всё в браузере</span></div></div>
     </div>
@@ -551,7 +570,7 @@ body.linking .tile{touch-action:none}
 <script>
 
 /* =========================================================
-   СОТА v2 — ядро
+   НУКЛОН v2 — ядро
    ========================================================= */
 const $  = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
@@ -624,7 +643,7 @@ const Store = (()=>{
         apps: await all('apps'), kv: await all('kv'), meta: await all('meta') };
     },
     async restore(data){
-      if(!data || data.format!=='sota-backup') throw new Error('Не файл СОТА');
+      if(!data || data.format!=='sota-backup') throw new Error('Не файл НУКЛОН');
       for(const a of (data.apps||[])) await put('apps', a);
       for(const r of (data.kv||[]))   await put('kv', r);
       for(const r of (data.meta||[])) await put('meta', r);
@@ -650,7 +669,7 @@ const Bus = (()=>{
     return topic === pat;
   }
   function describe(inst){
-    if(!inst) return {appId:'sota', name:'СОТА', icon:'🐝'};
+    if(!inst) return {appId:'sota', name:'НУКЛОН', icon:'⚛️'};
     return {appId: inst.appId, name: inst.app.name, icon: inst.app.icon};
   }
   function emit(fromInst, topic, payload){
@@ -715,7 +734,7 @@ const Notes = (()=>{
 })();
 
 /* ---------------- ТОСТЫ ---------------- */
-function toast(title, text='', icon='🐝', ms=3600){
+function toast(title, text='', icon='⚛️', ms=3600){
   const el = document.createElement('div');
   el.className = 'toast';
   el.innerHTML = `<div class="t-ic">${esc(icon)}</div><div class="t-tx"><b>${esc(title)}</b>${text?`<span>${esc(text)}</span>`:''}</div>`;
@@ -735,7 +754,7 @@ function renderDesk(){
   const grid = $('#grid');
   const SHOWN = (typeof window.__projShown === 'function') ? window.__projShown() : APPS;
   if(!SHOWN.length){
-    grid.innerHTML = `<div class="empty"><div class="hex-big">🐝</div>
+    grid.innerHTML = `<div class="empty"><div class="hex-big">⚛️</div>
       <div>${APPS.length ? 'В этом проекте пока пусто.' : 'Стол пуст.<br>Нажми <b>＋</b> и добавь первое приложение.'}</div></div>`;
     grid.style.height = '100%';
     return;
@@ -747,7 +766,7 @@ function renderDesk(){
     t.style.animationDelay = (i*22)+'ms';
     t.innerHTML = `
       <div class="dot-run"></div>
-      <button class="tile-socket" title="Связать с другой сотой" aria-label="Связать">
+      <button class="tile-socket" title="Связать с другим нуклоном" aria-label="Связать">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 3v6M15 3v6M6 9h12v2a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>
       </button>
       <div class="tile-in">
@@ -1240,7 +1259,7 @@ body{
   var SEED = [{ id:'g1', name:'Собрать свой первый мини-сервис', tasks:[
       {id:'t1', text:'Придумать идею', done:true},
       {id:'t2', text:'Написать код с ИИ', done:false},
-      {id:'t3', text:'Добавить в СОТУ', done:false}
+      {id:'t3', text:'Добавить в НУКЛОН', done:false}
     ], done:false }];
 
   Sota.get('goals', null).then(function(v){ st.items = (v === null) ? SEED : v; render(); });
@@ -1647,7 +1666,7 @@ body{
 
 <script>
 /* =========================================================
-   СОТА v2 — сборка приложений, палитра, панели
+   НУКЛОН v2 — сборка приложений, палитра, панели
    ========================================================= */
 function buildDoc(app, kv, iid){
   const cfg = JSON.stringify({ appId: app.id, iid: iid, name: app.name, icon: app.icon, kv: kv || {} })
@@ -1796,7 +1815,7 @@ function closeSheet(){ $('#sheet').classList.remove('show'); }
 function openAddSheet(){
   sheet(`
     <h2>Добавить приложение</h2>
-    <p class="lead">Сгенерируй что угодно в ИИ — калькулятор, трекер, игру — и вставь сюда. Оно станет сотой на твоём столе.</p>
+    <p class="lead">Сгенерируй что угодно в ИИ — калькулятор, трекер, игру — и вставь сюда. Оно станет Нуклоном на твоём столе.</p>
     <div class="row2">
       <div><label>Название</label><input type="text" id="apName" placeholder="Моё приложение"></div>
       <div style="flex:0 0 84px"><label>Иконка</label><input type="text" id="apIcon" maxlength="2" placeholder="🧩"></div>
@@ -1857,8 +1876,8 @@ function openSettings(){
       <button class="btn primary" id="stOk">Готово</button>
     </div>
     <div style="margin-top:16px;font-size:11px;color:#5D6375;line-height:1.7">
-      СОТА v2 · среда для твоих приложений<br>
-      Каждое приложение — отдельная сота, они общаются через шину событий.
+      НУКЛОН v2 · среда для твоих приложений<br>
+      Каждое приложение — отдельный нуклон, они общаются через шину событий.
     </div>
     <input type="file" id="stFile" accept=".json,application/json" style="display:none">`);
 
@@ -2023,7 +2042,7 @@ document.addEventListener('keydown', e=>{
 $('#welStart').onclick = async ()=>{
   $('#welcome').classList.remove('show');
   await Store.setMeta('welcomed', true);
-  toast('Добро пожаловать', 'Стол твой — добавь первое приложение', '🐝');
+  toast('Добро пожаловать', 'Стол твой — добавь первое приложение', '⚛️');
 };
 $('#welDemo').onclick = async ()=>{
   await Store.setMeta('welcomed', true);
@@ -2034,7 +2053,7 @@ window.addEventListener('resize', ()=>{ if($('#grid')) layoutDesk(); });
 
 /* ---------------- СТАРТ ---------------- */
 function fatal(e){
-  console.error('[СОТА]', e);
+  console.error('[НУКЛОН]', e);
   try{ toast('Что-то пошло не так', (e && e.message) || String(e), '⚠️', 6000); }catch(_){}
 }
 window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); });
@@ -2060,7 +2079,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
 </script>
 <script>
 /* ================= СООБЩЕСТВО =================
-   Обмен сотами, проекты и каталог. Всё статически:
+   Обмен Нуклонами, проекты и каталог. Всё статически:
    пакет живёт в ссылке (#a= / #p=) или в файле. Сервера нет.
 */
 (function(){
@@ -2120,7 +2139,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   }
 
   async function installPayload(p){
-    if(!p || (p.t !== 'app' && p.t !== 'proj')) throw new Error('Это не пакет СОТЫ');
+    if(!p || (p.t !== 'app' && p.t !== 'proj')) throw new Error('Это не пакет НУКЛОНЫ');
     if(p.t === 'app'){
       const id = await addApp(p, ACTIVE);
       renderDesk();
@@ -2133,7 +2152,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     PROJECTS.push({ id: pid, name: p.name || 'Проект', icon: p.icon || '🗂', desc: p.desc || '', apps: ids });
     await Store.setMeta('projects', PROJECTS);
     renderDesk();
-    toast('Проект установлен', p.name + ' · ' + ids.length + ' сот', p.icon || '🗂');
+    toast('Проект установлен', p.name + ' · ' + ids.length + ' Нуклонов', p.icon || '🗂');
     return ids[0];
   }
 
@@ -2145,7 +2164,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     if(i >= 0) return JSON.parse(b64d(s.slice(i + 3)));
     if(j >= 0) return JSON.parse(b64d(s.slice(j + 3)));
     if(/^[A-Za-z0-9\-_]{40,}$/.test(s)) return JSON.parse(b64d(s));
-    throw new Error('Не похоже на ссылку СОТЫ');
+    throw new Error('Не похоже на ссылку НУКЛОНЫ');
   }
 
   function incomingSheet(p, source){
@@ -2155,8 +2174,8 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       <h2>${isProj ? 'Проект' : 'Приложение'} от ${esc(p.author || 'Анонима')}</h2>
       <div class="perm"><div class="p-ic">${esc(isProj ? (p.icon || '🗂') : (p.icon || '🧩'))}</div>
         <div><b>${esc(p.name || 'Без названия')}</b>
-        <span>${esc(p.desc || (isProj ? count + ' приложений в наборе' : 'Приложение для СОТЫ'))}</span></div></div>
-      <p class="lead" style="font-size:12.5px">Код будет работать в песочнице: к другим сотам — только через шину событий.</p>
+        <span>${esc(p.desc || (isProj ? count + ' приложений в наборе' : 'Приложение для НУКЛОНЫ'))}</span></div></div>
+      <p class="lead" style="font-size:12.5px">Код будет работать в песочнице: к другим нуклонам — только через шину событий.</p>
       <div class="acts" style="justify-content:space-between">
         <button class="btn ghost" id="inNo">Не сейчас</button>
         <button class="btn primary" id="inYes">Установить${count > 1 ? ' · ' + count : ''}</button>
@@ -2193,14 +2212,14 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     const fileName = (isProj ? 'project' : (payload.name || 'app').replace(/[^\wа-яА-ЯёЁ\- ]/g,'').trim().replace(/\s+/g,'-') || 'app')
       + (isProj ? '.sotaproj' : '.sota');
     const postText = isProj
-      ? `🗂 Проект «${payload.name}» — ${(payload.apps||[]).length} приложений для СОТЫ.\n${payload.desc || ''}\n\nОткрой и нажми «Установить»:\n${link}`
-      : `${payload.icon || '🧩'} ${payload.name} — сота для СОТЫ.\n${payload.desc || ''}\n\nОткрой ссылку и нажми «Установить»:\n${link}`;
+      ? `🗂 Проект «${payload.name}» — ${(payload.apps||[]).length} приложений для НУКЛОНЫ.\n${payload.desc || ''}\n\nОткрой и нажми «Установить»:\n${link}`
+      : `${payload.icon || '🧩'} ${payload.name} — Нуклон для НУКЛОНЫ.\n${payload.desc || ''}\n\nОткрой ссылку и нажми «Установить»:\n${link}`;
 
     sheet(`
-      <h2>Поделиться ${isProj ? 'проектом' : 'сотой'}</h2>
+      <h2>Поделиться ${isProj ? 'проектом' : 'Нуклоном'}</h2>
       <p class="lead">${isProj
         ? 'Набор приложений уедет одним пакетом — получатель установит всё сразу.'
-        : 'Ссылка открывает СОТУ и предлагает установить. Файл работает офлайн, без ссылки.'}</p>
+        : 'Ссылка открывает НУКЛОН и предлагает установить. Файл работает офлайн, без ссылки.'}</p>
       <label>Ссылка</label>
       <textarea id="shLink" readonly style="min-height:88px;font-size:12px">${esc(link)}</textarea>
       <div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:10px">
@@ -2237,7 +2256,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   function openCommunity(tab){
     sheet(`
       <h2>Сообщество</h2>
-      <p class="lead">Соты можно передавать ссылкой или файлом, собирать в проекты и ставить из каталога.</p>
+      <p class="lead">Нуклоны можно передавать ссылкой или файлом, собирать в проекты и ставить из каталога.</p>
       <div id="socTabs" class="acts" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:14px 0 4px"></div>
       <div id="socBody" style="min-height:200px"></div>
       <div class="acts" style="justify-content:space-between;margin-top:18px">
@@ -2267,7 +2286,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       data = await r.json();
     }catch(e){
       body.innerHTML = `<div class="perm"><div class="p-ic">🌐</div><div>
-        <b>Каталог доступен на сайте</b><span>Открой СОТУ по ссылке вида …/sota/ — и здесь появятся соты от других людей. Локально каталога нет.</span></div></div>`;
+        <b>Каталог доступен на сайте</b><span>Открой НУКЛОН по ссылке вида …/sota/ — и здесь появятся Нуклоны от других людей. Локально каталога нет.</span></div></div>`;
       return;
     }
     const list = (data && data.apps) || [];
@@ -2285,7 +2304,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
           </div>
         </div>`).join('')}
     </div>
-    <p style="font-size:11px;color:#5D6375;margin-top:12px">Каталог — это просто <span class="mono">catalog.json</span> в репозитории. Любой может добавить туда свою соту через пул-реквест.</p>`;
+    <p style="font-size:11px;color:#5D6375;margin-top:12px">Каталог — это просто <span class="mono">catalog.json</span> в репозитории. Любой может добавить туда свой нуклон через пул-реквест.</p>`;
     body.querySelectorAll('[data-i]').forEach(btn=>{
       btn.onclick = async ()=>{
         const a = list[+btn.dataset.i];
@@ -2303,7 +2322,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     const body = $('#socBody');
     body.innerHTML = `
       <div class="acts" style="justify-content:flex-start;margin-bottom:10px">
-        ${ACTIVE ? '<button class="btn ghost" id="prAll">← Все соты</button>' : ''}
+        ${ACTIVE ? '<button class="btn ghost" id="prAll">← Все Нуклоны</button>' : ''}
       </div>
       <div id="prList"></div>
       <div class="divider"></div>
@@ -2321,14 +2340,14 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
 
     const listEl = $('#prList');
     if(!PROJECTS.length){
-      listEl.innerHTML = '<p class="lead" style="font-size:13px">Проектов пока нет. Проект — это набор сот, который можно передать целиком.</p>';
+      listEl.innerHTML = '<p class="lead" style="font-size:13px">Проектов пока нет. Проект — это набор Нуклонов, который можно передать целиком.</p>';
     }else{
       listEl.innerHTML = PROJECTS.map(p=>`
         <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.09);border-radius:12px;margin-bottom:8px">
           <span style="font-size:18px">${esc(p.icon||'🗂')}</span>
           <div style="flex:1">
             <b style="font-size:13.5px">${esc(p.name)}</b>
-            <div style="font-size:11.5px;color:#5D6375">${p.apps.length} сот</div>
+            <div style="font-size:11.5px;color:#5D6375">${p.apps.length} Нуклонов</div>
           </div>
           <button class="btn ghost" data-show="${p.id}" style="padding:5px 10px;font-size:12px">Показать</button>
           <button class="btn ghost" data-share="${p.id}" style="padding:5px 10px;font-size:12px">Поделиться</button>
@@ -2348,7 +2367,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       const name = $('#prName').value.trim();
       const ids = [...body.querySelectorAll('#prPick input:checked')].map(i=>i.dataset.id);
       if(!name){ toast('Как назвать?', 'Впиши имя проекта', '⚠️'); return; }
-      if(!ids.length){ toast('Пусто', 'Выбери хотя бы одну соту', '⚠️'); return; }
+      if(!ids.length){ toast('Пусто', 'Выбери хотя бы один нуклон', '⚠️'); return; }
       const pid = uid('prj');
       for(const id of ids){
         const a = byId(id); if(!a) continue;
@@ -2358,7 +2377,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       PROJECTS.push(pr);
       await Store.setMeta('projects', PROJECTS);
       ACTIVE = pid; renderDesk();
-      toast('Проект создан', name + ' · ' + ids.length + ' сот', '🗂');
+      toast('Проект создан', name + ' · ' + ids.length + ' Нуклонов', '🗂');
       openCommunity('projects');
     };
   }
@@ -2374,7 +2393,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       </div>
       <input type="file" id="imInput" accept=".sota,.sotaproj,.json,application/json" style="display:none">
       <p style="font-size:11.5px;color:#5D6375;margin-top:14px;line-height:1.6">
-        Пакет — это JSON: имя, иконка, код приложения и подпись автора. Данных из чужой СОТЫ в нём нет.</p>`;
+        Пакет — это JSON: имя, иконка, код приложения и подпись автора. Данных из чужой НУКЛОНЫ в нём нет.</p>`;
     const go = async (text)=>{
       try{
         const p = await parseInput(text);
@@ -2441,7 +2460,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       PROJECTS = (await Store.meta('projects', [])) || [];
       renderDesk();
       handleHash();
-    }catch(e){ console.warn('[СОТА] community', e); }
+    }catch(e){ console.warn('[НУКЛОН] community', e); }
   };
 
   window.addEventListener('hashchange', handleHash);
@@ -2515,7 +2534,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
 
   function linkHelp(){
     const prompt = [
-      'Вот HTML-приложение для среды СОТА (одностраничное, без внешних библиотек).',
+      'Вот HTML-приложение для среды НУКЛОН (одностраничное, без внешних библиотек).',
       'Добавь в него связь с другими приложениями через SDK:',
       "Sota.emit('имя.события', {ключ: значение}) - отправить событие;",
       "Sota.on('имя.события', payload => { ... }) - подписаться на событие;",
@@ -2588,7 +2607,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
 /* ================= ЛЕНТА СООБЩЕСТВА (GitHub Issues как база) ================= */
 (function(){
   const REPO = 'r1aven15/sota';
-  const LABEL = 'сота';
+  const LABEL = 'Нуклон';
   const api = p => 'https://api.github.com/repos/' + REPO + p;
 
   function parsePost(it){
@@ -2615,10 +2634,10 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     }
     const head = '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap">'
       + '<div style="font-size:12px;color:var(--muted2)">' + items.length + ' постов · лайки и комментарии живут в GitHub</div>'
-      + '<button class="btn primary" id="feedPub">Опубликовать соту</button></div>';
+      + '<button class="btn primary" id="feedPub">Опубликовать Нуклон</button></div>';
 
     if(!items.length){
-      body.innerHTML = head + '<div class="perm"><div class="p-ic">🕊</div><div><b>Пока пусто</b><span>Опубликуй первую соту — она появится здесь</span></div></div>';
+      body.innerHTML = head + '<div class="perm"><div class="p-ic">🕊</div><div><b>Пока пусто</b><span>Опубликуй первый нуклон — он появится здесь</span></div></div>';
     }else{
       body.innerHTML = head + items.map((it,i)=>{
         const pp = parsePost(it);
@@ -2653,7 +2672,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
 
   async function publishSheet(){
     const prof = (await Store.meta('profile', null)) || {name:''};
-    sheet('<h2>Опубликовать соту</h2>'
+    sheet('<h2>Опубликовать Нуклон</h2>'
       + '<p class="lead">Пост уйдёт в ленту на GitHub. Лайки и комментарии работают через GitHub — для этого нужен аккаунт.</p>'
       + '<label>Что публикуем</label>'
       + '<div style="display:grid;gap:6px;max-height:44vh;overflow:auto">'
@@ -2666,7 +2685,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
       const payload = {t:'app', v:1, name:a.name, icon:a.icon||'🧩', desc:a.desc||'', html:a.html||'', author:prof.name || 'Аноним'};
       let b64 = '';
       try{ b64 = SotaShare.b64e(JSON.stringify(payload)); }catch(e){ toast('Не собралось', 'Приложение слишком большое', '⚠️'); return; }
-      const issueBody = 'PAYLOAD:' + b64 + '\n\n' + (a.desc || 'Сота для СОТЫ');
+      const issueBody = 'PAYLOAD:' + b64 + '\n\n' + (a.desc || 'Нуклон для НУКЛОНЫ');
       const url = 'https://github.com/' + REPO + '/issues/new?labels=' + encodeURIComponent(LABEL)
         + '&title=' + encodeURIComponent((a.icon||'') + ' ' + a.name)
         + '&body=' + encodeURIComponent(issueBody);
@@ -2678,7 +2697,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
   window.SotaFeed = { render };
 })();
 
-/* ================= СОЕДИНЕНИЕ СОТ ПЕРЕТАСКИВАНИЕМ ================= */
+/* ================= СОЕДИНЕНИЕ НУКЛОНОВ ПЕРЕТАСКИВАНИЕМ ================= */
 (function(){
   let src = null, tgt = null, timer = 0, armed = false, justLinked = false;
 
@@ -2748,7 +2767,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     const listA = ea.emits.map(ev=> row(A, ev, B)).join('');
     const listB = eb.emits.map(ev=> row(B, ev, A)).join('');
     const none = '<div class="perm" style="margin:6px 0"><div class="p-ic">🧩</div><div>'
-      + '<b>Эта сота ничего не сообщает</b><span>Она не отправляет события — связать не с чем. Попроси ИИ добавить одну строку.</span></div></div>';
+      + '<b>Эта Нуклон ничего не сообщает</b><span>Она не отправляет события — связать не с чем. Попроси ИИ добавить одну строку.</span></div></div>';
 
     sheet('<h2>' + esc(A.icon||'') + ' ' + esc(A.name) + ' ↔ ' + esc(B.icon||'') + ' ' + esc(B.name) + '</h2>'
       + '<p class="lead">Выбери, на что реагировать. Правило сохранится и будет работать как уведомление.</p>'
@@ -2770,7 +2789,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
       if(!ev){ toast('Нужно событие', 'Выбери сверху или впиши своё', '⚠️'); return; }
       window.SotaRules.add({id:'r'+Date.now(), event:ev, action:'notify', appId:'', text:tx || ev});
       closeSheet();
-      toast('Связь добавлена', ev + ' → уведомление в СОТЕ', '🔗');
+      toast('Связь добавлена', ev + ' → уведомление в НУКЛОНУ', '🔗');
     };
     document.querySelectorAll('[data-link]').forEach(b=> b.onclick = ()=>{
       const [appId, ev] = b.dataset.link.split('|');
@@ -2781,7 +2800,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     });
   }
 
-  /* гнездо: тап по иконке связи, потом тап по второй соте */
+  /* гнездо: тап по иконке связи, потом тап по второму нуклону */
   let pickSrc = null;
   function cancelPick(){
     document.body.classList.remove('linking');
@@ -2799,7 +2818,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
         pickSrc = tile;
         document.body.classList.add('linking');
         tile.classList.add('link-src');
-        toast('Выбери вторую соту', 'Тапни по любой другой соте', '🔌');
+        toast('Выбери второй нуклон', 'Тапни по любому другому нуклону', '🔌');
       }
       return;
     }

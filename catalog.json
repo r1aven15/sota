@@ -1,13 +1,13 @@
 {
  "version": 1,
  "updated": "2026-11-27",
- "title": "Каталог сот",
+ "title": "Каталог Нуклонов",
  "apps": [
   {
    "id": "water",
    "name": "Вода",
    "icon": "💧",
-   "author": "СОТА",
+   "author": "НУКЛОН",
    "desc": "Трекер воды: цель 2 л, кнопки +250 и +500 мл. По достижении цели шлёт событие water.goal.",
    "html": "<div style=\"max-width:420px\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Вода</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 16px\">Цель — 2 литра в день</p>\n<div style=\"background:#14171F;border:1px solid #262B38;border-radius:16px;padding:18px;text-align:center\">\n  <div id=\"ml\" style=\"font-size:44px;font-weight:800;letter-spacing:-.03em\">0</div>\n  <div id=\"sub\" style=\"color:#8E95A8;font-size:12.5px;margin-bottom:12px\">из 2000 мл</div>\n  <div style=\"height:8px;background:#22283a;border-radius:99px;overflow:hidden\">\n    <div id=\"pr\" style=\"height:100%;width:0;background:linear-gradient(90deg,#3DD68C,#7FE3B4);transition:.35s\"></div>\n  </div>\n</div>\n<div style=\"display:flex;gap:8px;margin-top:12px\">\n  <button onclick=\"add(250)\" style=\"flex:1;padding:12px\">+250 мл</button>\n  <button onclick=\"add(500)\" style=\"flex:1;padding:12px\">+500 мл</button>\n  <button onclick=\"add(-250)\" style=\"flex:1;padding:12px\">−</button>\n</div>\n</div>\n<script>\nvar goal = 2000, ml = 0;\ntry{ ml = Sota.kv.get('ml', 0) || 0; }catch(e){}\nfunction paint(){\n  document.getElementById('ml').textContent = ml;\n  document.getElementById('pr').style.width = Math.min(100, ml/goal*100) + '%';\n  document.getElementById('sub').textContent = ml >= goal ? 'цель на сегодня' : 'из ' + goal + ' мл';\n}\nfunction add(v){\n  var was = ml; ml = Math.max(0, ml + v);\n  try{ Sota.kv.set('ml', ml); }catch(e){}\n  paint();\n  if(was < goal && ml >= goal){ Sota.emit('water.goal', {ml: ml}); Sota.notify('Вода', 'Норма выполнена'); }\n}\npaint();\n</script>"
   },
@@ -15,15 +15,15 @@
    "id": "pomo",
    "name": "Помодоро",
    "icon": "⏱",
-   "author": "СОТА",
-   "desc": "Таймер 25/5. По окончании работы отправляет focus.done — его ловит любая сота.",
+   "author": "НУКЛОН",
+   "desc": "Таймер 25/5. По окончании работы отправляет focus.done — его ловит любая Нуклон.",
    "html": "<div style=\"max-width:420px\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Помодоро</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 16px\">25 минут работы, 5 минут паузы</p>\n<div style=\"background:#14171F;border:1px solid #262B38;border-radius:16px;padding:26px;text-align:center\">\n  <div id=\"t\" style=\"font-size:56px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums\">25:00</div>\n  <div id=\"m\" style=\"color:#8E95A8;font-size:12.5px\">работа</div>\n</div>\n<div style=\"display:flex;gap:8px;margin-top:12px\">\n  <button id=\"b\" onclick=\"toggle()\" style=\"flex:2;padding:12px\">Старт</button>\n  <button onclick=\"reset()\" style=\"flex:1;padding:12px\">Сброс</button>\n</div>\n<p style=\"color:#5D6375;font-size:11.5px;margin-top:14px\">По окончании отправляет событие <b>focus.done</b> — его может поймать другое приложение.</p>\n</div>\n<script>\nvar left = 1500, run = null, mode = 'focus';\nfunction paint(){ var m = Math.floor(left/60), s = left%60;\n  document.getElementById('t').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;\n  document.getElementById('m').textContent = mode === 'focus' ? 'работа' : 'перерыв'; }\nfunction toggle(){\n  if(run){ clearInterval(run); run = null; document.getElementById('b').textContent = 'Дальше'; return; }\n  document.getElementById('b').textContent = 'Пауза';\n  run = setInterval(function(){ left--; if(left<=0){ next(); } paint(); }, 1000);\n}\nfunction next(){\n  clearInterval(run); run = null;\n  if(mode === 'focus'){ Sota.emit('focus.done', {min: 25}); Sota.notify('Помодоро', 'Пора отдохнуть'); mode = 'rest'; left = 300; }\n  else { mode = 'focus'; left = 1500; }\n  document.getElementById('b').textContent = 'Старт'; paint();\n}\nfunction reset(){ clearInterval(run); run = null; mode='focus'; left=1500; document.getElementById('b').textContent='Старт'; paint(); }\npaint();\n</script>"
   },
   {
    "id": "rate",
    "name": "Ставка",
    "icon": "💸",
-   "author": "СОТА",
+   "author": "НУКЛОН",
    "desc": "Калькулятор стоимости часа для фрилансера: доход, часы, налог.",
    "html": "<div style=\"max-width:440px\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Ставка</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 14px\">Сколько стоит твой час</p>\n<div style=\"background:#14171F;border:1px solid #262B38;border-radius:14px;padding:12px;margin-bottom:8px\">\n  <div style=\"font-size:11.5px;color:#8E95A8;margin-bottom:6px\">Хочу получать в месяц, ₽</div>\n  <input id=\"inc\" type=\"number\" value=\"150000\" oninput=\"calc()\">\n</div>\n<div style=\"display:flex;gap:8px\">\n  <div style=\"flex:1;background:#14171F;border:1px solid #262B38;border-radius:14px;padding:12px\">\n    <div style=\"font-size:11.5px;color:#8E95A8;margin-bottom:6px\">Часов в неделю</div>\n    <input id=\"h\" type=\"number\" value=\"30\" oninput=\"calc()\">\n  </div>\n  <div style=\"flex:1;background:#14171F;border:1px solid #262B38;border-radius:14px;padding:12px\">\n    <div style=\"font-size:11.5px;color:#8E95A8;margin-bottom:6px\">Налог, %</div>\n    <input id=\"tax\" type=\"number\" value=\"6\" oninput=\"calc()\">\n  </div>\n</div>\n<div style=\"margin-top:12px;background:linear-gradient(180deg,rgba(242,160,61,.14),rgba(242,160,61,.05));border:1px solid rgba(242,160,61,.35);border-radius:16px;padding:18px;text-align:center\">\n  <div style=\"font-size:11.5px;color:#FFC46B;letter-spacing:.08em;text-transform:uppercase\">Стоимость часа</div>\n  <div id=\"out\" style=\"font-size:38px;font-weight:800;letter-spacing:-.03em\">—</div>\n</div>\n</div>\n<script>\nfunction calc(){\n  var inc = +document.getElementById('inc').value || 0;\n  var h = +document.getElementById('h').value || 1;\n  var tax = +document.getElementById('tax').value || 0;\n  var net = inc * (1 - tax/100);\n  var rate = net / (h * 4.33);\n  document.getElementById('out').textContent = Math.round(rate).toLocaleString('ru-RU') + ' ₽';\n}\ncalc();\n</script>"
   },
@@ -31,15 +31,15 @@
    "id": "notes",
    "name": "Заметки",
    "icon": "📝",
-   "author": "СОТА",
-   "desc": "Быстрые заметки с автосохранением в личном хранилище соты.",
+   "author": "НУКЛОН",
+   "desc": "Быстрые заметки с автосохранением в личном хранилище Нуклоны.",
    "html": "<div style=\"max-width:460px\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Заметки</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 12px\">Сохраняется само, локально</p>\n<textarea id=\"n\" placeholder=\"Пиши здесь…\" style=\"min-height:300px;line-height:1.6;resize:vertical\"></textarea>\n<p id=\"st\" style=\"color:#5D6375;font-size:11.5px;margin-top:10px\">—</p>\n</div>\n<script>\nvar el = document.getElementById('n'), st = document.getElementById('st');\ntry{ el.value = Sota.kv.get('text', '') || ''; }catch(e){}\nvar t = null;\nel.addEventListener('input', function(){\n  clearTimeout(t);\n  t = setTimeout(function(){\n    try{ Sota.kv.set('text', el.value); st.textContent = 'сохранено · ' + el.value.length + ' символов'; }catch(e){}\n  }, 400);\n});\n</script>"
   },
   {
    "id": "launch",
    "name": "Запуск",
    "icon": "🚀",
-   "author": "СОТА",
+   "author": "НУКЛОН",
    "desc": "Чек-лист запуска продукта из пяти шагов. В конце шлёт launch.ready.",
    "html": "<div style=\"max-width:440px\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Запуск</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 14px\">Чек-лист перед стартом</p>\n<div id=\"list\"></div>\n<div style=\"margin-top:12px;height:6px;background:#22283a;border-radius:99px;overflow:hidden\">\n  <div id=\"pr\" style=\"height:100%;width:0;background:#F2A03D;transition:.3s\"></div>\n</div>\n</div>\n<script>\nvar items = ['Сформулировать оффер','Собрать лендинг','Настроить оплату','Написать первым 10 клиентам','Запустить рекламу'];\nvar done = [];\ntry{ done = Sota.kv.get('done', []) || []; }catch(e){}\nfunction paint(){\n  document.getElementById('list').innerHTML = items.map(function(x, i){\n    var on = done.indexOf(i) >= 0;\n    return '<label style=\"display:flex;gap:10px;align-items:center;padding:11px 13px;margin-bottom:7px;background:#14171F;border:1px solid #262B38;border-radius:12px;cursor:pointer\">'\n      + '<input type=\"checkbox\" data-i=\"' + i + '\" ' + (on ? 'checked' : '') + ' style=\"width:auto\">'\n      + '<span style=\"' + (on ? 'color:#5D6375;text-decoration:line-through' : '') + '\">' + x + '</span></label>';\n  }).join('');\n  document.getElementById('pr').style.width = (done.length / items.length * 100) + '%';\n  document.querySelectorAll('#list input').forEach(function(c){\n    c.onchange = function(){\n      var i = +c.dataset.i;\n      var k = done.indexOf(i);\n      if(c.checked && k < 0) done.push(i);\n      if(!c.checked && k >= 0) done.splice(k, 1);\n      try{ Sota.kv.set('done', done); }catch(e){}\n      paint();\n      if(done.length === items.length){ Sota.emit('launch.ready', {}); Sota.notify('Запуск', 'Всё готово'); }\n    };\n  });\n}\npaint();\n</script>"
   },
@@ -47,7 +47,7 @@
    "id": "dice",
    "name": "Кубик",
    "icon": "🎲",
-   "author": "СОТА",
+   "author": "НУКЛОН",
    "desc": "Рандомайзер на шесть граней, история бросков, событие dice.roll.",
    "html": "<div style=\"max-width:380px;text-align:center\">\n<h2 style=\"margin:0 0 4px;font-size:20px\">Кубик</h2>\n<p style=\"color:#8E95A8;font-size:12.5px;margin:0 0 18px\">Когда не можешь выбрать</p>\n<div id=\"d\" style=\"font-size:96px;line-height:1.1;filter:drop-shadow(0 8px 24px rgba(242,160,61,.35))\">🎲</div>\n<button onclick=\"roll()\" style=\"width:100%;padding:13px;margin-top:14px\">Бросить</button>\n<p id=\"h\" style=\"color:#5D6375;font-size:11.5px;margin-top:14px\">—</p>\n</div>\n<script>\nvar faces = ['⚀','⚁','⚂','⚃','⚄','⚅'], hist = [];\nfunction roll(){\n  var n = 1 + Math.floor(Math.random() * 6);\n  document.getElementById('d').textContent = faces[n-1];\n  hist.push(n); if(hist.length > 12) hist.shift();\n  document.getElementById('h').textContent = 'история: ' + hist.join(' ');\n  Sota.emit('dice.roll', {value: n});\n}\n</script>"
   }
