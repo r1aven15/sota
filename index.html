@@ -434,6 +434,17 @@ body.linking .tile{touch-action:none}
 .rule-x{flex:1;font-size:12px;color:var(--muted2);margin-top:4px}
 .codebox{background:var(--ink2);border:1px solid var(--line2);border-radius:12px;padding:12px;
   font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow:auto}
+/* узкие телефоны: в шапке должны помещаться все кнопки без обрезки */
+@media (max-width:430px){
+  #bar{padding:0 8px;gap:6px}
+  .brand{gap:9px;padding-right:0}
+  .word{font-size:13px;letter-spacing:.12em}
+  .mark{width:26px;height:28px}
+  .bar-right{gap:2px}
+  .ico{width:34px;height:34px;border-radius:10px}
+  #searchBtn{height:34px;padding:0 8px;min-width:36px}
+}
+
 @media (max-width:720px){
   #bar{height:58px;padding:0 12px;gap:8px}
   .word{font-size:14px;letter-spacing:.18em}
