@@ -407,6 +407,15 @@ body.linking .tile-socket{opacity:0!important}
 .lw-n{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
   font-size:11px;font-weight:800;color:#1A1000;background:linear-gradient(150deg,var(--honey2),var(--ember));margin-top:2px}
 .lw-lbl{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted2);margin-bottom:5px}
+.lw-recipes{display:grid;gap:7px;margin-bottom:10px}
+.lw-recipe{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 13px;border-radius:13px;
+  background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.28);font-size:12.5px;font-weight:600;color:var(--text);transition:.16s}
+.lw-recipe:hover{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5)}
+.lw-recipe:active{transform:scale(.985)}
+.lw-recipe span{flex:1}
+.lw-recipe i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--honey2);white-space:nowrap}
+.lw-recipe-t{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted2);margin-bottom:7px}
+.lw-or{font-size:11px;color:var(--muted2);text-align:center;margin:2px 0 10px}
 .lw-preview{margin-top:10px;padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.5;
   background:rgba(70,224,255,.07);border:1px solid rgba(70,224,255,.22);color:#D8ECF5}
 body.linking::after{content:'Отпусти на другом приложении';position:fixed;left:50%;bottom:calc(100px + var(--safe-b));
@@ -584,8 +593,10 @@ const Store = (()=>{
   let db=null;
   const mem={apps:new Map(), kv:new Map(), meta:new Map()};
 
+  let openPromise = null;
   function open(){
-    return new Promise(res=>{
+    if(openPromise) return openPromise;
+    openPromise = new Promise(res=>{
       if(!('indexedDB' in window)) return res(false);
       let rq;
       try{ rq = indexedDB.open(NAME, VER); }catch(e){ return res(false); }
@@ -599,6 +610,7 @@ const Store = (()=>{
       rq.onerror = ()=> res(false);
       rq.onblocked = ()=> res(false);
     });
+    return openPromise;
   }
   const rq2p = r => new Promise((res,rej)=>{ r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
   const st = (name,mode='readonly') => db.transaction(name, mode).objectStore(name);
@@ -1219,6 +1231,7 @@ body{
     title: function(t){ post('title', {title:t}); },
     haptic: function(ms){ post('haptic', {ms:ms}); }
   };
+  window.SotaBus = window.Sota;
   post('ready');
 })();
 </script></template>
@@ -2507,6 +2520,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   }
 
   function humanTopic(topic){
+    if(EVENT_NAMES[topic]) return EVENT_NAMES[topic];
     if(HUMAN[topic]) return HUMAN[topic];
     const parts = String(topic || '').split(/[._\-]+/).filter(Boolean);
     const tail = parts.length > 1 ? parts.slice(1).join(' ') : (parts[0] || topic);
@@ -2514,6 +2528,17 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     return a ? a.name + ': ' + tail : tail;
   }
 
+  let EVENT_NAMES = {};
+  Store.open()
+    .then(()=> Store.meta('eventNames', {}))
+    .then(v=>{ EVENT_NAMES = v || {}; }).catch(()=>{});
+  function isKnownTopic(topic){ return !!(EVENT_NAMES[topic] || HUMAN[topic]); }
+  function setEventName(topic, label){
+    EVENT_NAMES[topic] = label;
+    Store.setMeta('eventNames', EVENT_NAMES).catch(()=>{});
+  }
+  window.isKnownTopic = isKnownTopic;
+  window.setEventName = setEventName;
   window.humanTopic = humanTopic;
 
   function sub(txt, ev){
@@ -2616,6 +2641,7 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
   });
 
   (async ()=>{
+    await Store.open();
     rules = (await Store.meta('rules', [])) || [];
     renderRules();
   })();
@@ -2728,8 +2754,8 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     const code = (a && a.html) || '';
     const emits = new Set(), listens = new Set();
     let m;
-    const reE = /Sota\.emit\(\s*['"]([^'"]+)['"]/g;
-    const reO = /Sota\.on\(\s*['"]([^'"]+)['"]/g;
+    const reE = /\.emit\(\s*['"]([^'"]+)['"]/g;
+    const reO = /\.on\(\s*['"]([^'"]+)['"]/g;
     while((m = reE.exec(code))) emits.add(m[1]);
     while((m = reO.exec(code))) listens.add(m[1]);
     return {emits:[...emits], listens:[...listens]};
@@ -2779,6 +2805,29 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
   document.addEventListener('pointercancel', ()=>{ stop(); armed = false; src = null; tgt = null; });
   document.addEventListener('click', e=>{ if(justLinked){ e.stopPropagation(); e.preventDefault(); } }, true);
 
+  function recipesFor(A, B){
+    const out = [];
+    const add = (ev, action, appId, text)=> out.push({ev, action, appId: appId || '', text});
+    const name = a=> a ? a.name : 'приложение';
+    if(A && B){
+      const ae = eventsOf(A.id).emits;
+      if(ae[0]) add(ae[0], 'open', B.id, 'Открываю ' + name(B));
+      if(ae[0]) add(ae[0], 'notify', '', window.humanTopic(ae[0]));
+      const be = eventsOf(B.id).emits;
+      if(be[0]) add(be[0], 'notify', '', window.humanTopic(be[0]));
+    } else {
+      const seen = new Set();
+      APPS.forEach(a=>{
+        eventsOf(a.id).emits.forEach(ev=>{
+          if(seen.has(ev) || out.length >= 3) return;
+          seen.add(ev);
+          add(ev, 'notify', '', window.humanTopic(ev));
+        });
+      });
+    }
+    return out.slice(0, 3);
+  }
+
   function connectSheet(aId, bId){
     const A = APPS.find(x=>x.id === aId) || null;
     const B = APPS.find(x=>x.id === bId) || null;
@@ -2792,6 +2841,13 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
         items.push({ev, app:a});
       });
     });
+    (Bus.hist || []).forEach(e=>{
+      const topic = e && e.topic;
+      if(!topic || seen.has(topic)) return;
+      seen.add(topic);
+      items.push({ev: topic, app: appOfTopic(topic) || {name:'Приложение', icon:'⚛️'}});
+    });
+
     if(!items.length){
       sheet('<h2>Связать пока нечего</h2>'
         + '<p class="lead">Ни одно приложение ещё не сообщает о событиях. Приложение должно «уметь говорить», чтобы на него можно было реагировать.</p>'
@@ -2808,18 +2864,41 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
       const mine = eventsOf(A.id).emits;
       items.sort((x, y)=> (mine.indexOf(y.ev) - mine.indexOf(x.ev)));
     }
-    const preferred = A ? (eventsOf(A.id).emits[0] || items[0].ev) : items[0].ev;
+    const unnamed = items.find(it=> !window.isKnownTopic(it.ev));
+    if(!A && unnamed){
+      items.sort((x, y)=> (x === unnamed ? -1 : y === unnamed ? 1 : 0));
+    }
+    const preferred = A ? (eventsOf(A.id).emits[0] || items[0].ev) : (unnamed ? unnamed.ev : items[0].ev);
     const opts = items.map(it=>'<option value="' + esc(it.ev) + '"' + (it.ev === preferred ? ' selected' : '') + '>'
       + esc(it.app.icon || '') + ' ' + esc(window.humanTopic(it.ev)) + '</option>').join('');
     const appOpts = APPS.map(a=>'<option value="' + esc(a.id) + '"' + (B && a.id === B.id ? ' selected' : '') + '>'
       + esc(a.icon || '') + ' ' + esc(a.name) + '</option>').join('');
 
+    const recipes = recipesFor(A, B).map(r=>{
+      const act = r.action === 'open'
+        ? 'открыть ' + ((APPS.find(a=>a.id === r.appId) || {name:'приложение'}).name)
+        : 'уведомление';
+      return '<button class="lw-recipe" data-ev="' + esc(r.ev) + '" data-act="' + esc(r.action) + '"'
+        + ' data-app="' + esc(r.appId) + '" data-txt="' + esc(r.text) + '">'
+        + '<span>' + esc(window.humanTopic(r.ev)) + '</span>'
+        + '<i>→ ' + esc(act) + '</i></button>';
+    }).join('');
+
     sheet('<h2>Связать приложения</h2>'
-      + '<p class="lead">Одно предложение: когда это случится — сделай вот это. Ничего выбирать из кода не нужно.</p>'
+      + '<p class="lead">Одно предложение: когда это случится — сделай вот это.</p>'
+
+      + (recipes ? '<div class="lw-recipe-t">Один тап — и готово</div><div class="lw-recipes">' + recipes + '</div>'
+                 + '<div class="lw-or">или собери своё</div>' : '')
 
       + '<div class="lw-step"><span class="lw-n">1</span><div style="flex:1">'
       + '<div class="lw-lbl">Когда</div>'
       + '<select id="lwWhen">' + opts + '</select></div></div>'
+
+      + '<div class="lw-step" id="lwNameStep" style="display:none"><span class="lw-n">?</span><div style="flex:1">'
+      + '<div class="lw-lbl">Как назвать это событие</div>'
+      + '<input id="lwName" type="text" placeholder="например: Пора пить воду">'
+      + '<div style="font-size:11px;color:var(--muted2);margin-top:5px">Это твоё название, в коде его не видно. Запомнится один раз.</div>'
+      + '</div></div>'
 
       + '<div class="lw-step"><span class="lw-n">2</span><div style="flex:1">'
       + '<div class="lw-lbl">Сделай</div>'
@@ -2846,36 +2925,61 @@ Sota.on('kopilka.goal', p => Sota.notify('Цель', p.sum))  // слушать<
     const openSel = document.getElementById('lwOpen');
     const txt = document.getElementById('lwText');
     const prev = document.getElementById('lwPreview');
+    const nameStep = document.getElementById('lwNameStep');
+    const nameIn = document.getElementById('lwName');
 
     const actLabel = ()=> ({
       notify:'уведомление', toast:'сообщение поверх экрана',
       open:'открыть ' + (APPS.find(a=>a.id === openSel.value) || {name:'приложение'}).name
     })[act.value];
 
+    function currentLabel(){
+      const typed = nameStep.style.display !== 'none' ? (nameIn.value || '').trim() : '';
+      return typed || window.humanTopic(when.value);
+    }
+
     function refresh(fill){
-      if(fill) txt.value = window.humanTopic(when.value);
+      if(!when.value && items[0]) when.value = items[0].ev;
+      const known = window.isKnownTopic ? window.isKnownTopic(when.value) : true;
+      nameStep.style.display = known ? 'none' : '';
+      if(!known && !nameIn.value) nameIn.value = window.humanTopic(when.value);
+      if(fill){ txt.value = currentLabel(); autoText = true; }
       openSel.style.display = act.value === 'open' ? '' : 'none';
-      prev.innerHTML = 'Получится так: <b>когда ' + esc(window.humanTopic(when.value).toLowerCase())
+      prev.innerHTML = 'Получится так: <b>когда ' + esc(currentLabel().toLowerCase())
         + '</b> → ' + esc(actLabel()) + (txt.value ? ' «' + esc(txt.value) + '»' : '');
     }
 
-    when.onchange = ()=> refresh(true);
+    let autoText = true;
+    when.onchange = ()=>{ nameIn.value = ''; refresh(true); };
     act.onchange = ()=> refresh(false);
     openSel.onchange = ()=> refresh(false);
-    txt.oninput = ()=> refresh(false);
+    txt.oninput = ()=>{ autoText = false; refresh(false); };
+    nameIn.oninput = ()=>{ if(autoText) txt.value = currentLabel(); refresh(false); };
     refresh(true);
+
+    document.querySelectorAll('#sheetCard .lw-recipe').forEach(btn=>{
+      btn.onclick = ()=>{
+        window.SotaRules.add({ id:'r' + Date.now(), event: btn.dataset.ev, action: btn.dataset.act,
+          appId: btn.dataset.app || '', text: btn.dataset.txt || window.humanTopic(btn.dataset.ev) });
+        closeSheet();
+        toast('Связь готова', window.humanTopic(btn.dataset.ev), '🔗');
+      };
+    });
 
     document.getElementById('lwHelp').onclick = ()=>{ closeSheet(); setTimeout(()=> window.linkHelp && window.linkHelp(), 120); };
     document.getElementById('lwSave').onclick = ()=>{
+      if(nameStep.style.display !== 'none' && nameIn.value.trim() && window.setEventName){
+        window.setEventName(when.value, nameIn.value.trim());
+      }
       window.SotaRules.add({
         id:'r' + Date.now(),
         event: when.value,
         action: act.value,
         appId: act.value === 'open' ? openSel.value : '',
-        text: (txt.value || window.humanTopic(when.value)).trim()
+        text: (txt.value || currentLabel()).trim()
       });
       closeSheet();
-      toast('Связь готова', window.humanTopic(when.value) + ' → ' + actLabel(), '🔗');
+      toast('Связь готова', currentLabel() + ' → ' + actLabel(), '🔗');
     };
   }
 
