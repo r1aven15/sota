@@ -2098,7 +2098,9 @@ const ACTIONS = [
   { ic:'💾', t:'Экспорт рабочего стола', s:'Скачать резервную копию', k:'', run:()=>exportAll() },
   { ic:'📥', t:'Импорт резервной копии', s:'Восстановить из файла', k:'', run:()=>importAll() },
   { ic:'🔔', t:'Уведомления',          s:'Всё важное от приложений', k:'', run:()=>openNotes() },
-  { ic:'🎓', t:'Урок: собери своё приложение', s:'20 слайдов о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
+  { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
+  { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>window.open('hub.html','_blank','noopener') },
+  { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.open('hub.html#publish','_blank','noopener')); } else window.open('hub.html#publish','_blank','noopener'); } },
   { ic:'⚙️', t:'Настройки',            s:'Данные, сброс, о программе', k:'', run:()=>openSettings() }
 ];
 
@@ -2232,6 +2234,35 @@ function openAddSheet(){
 
 /* ---------------- ТЕМА И ОБОИ ---------------- */
 const THEME_KEY = 'nuklon.theme';
+const PRO_KEY = 'nuklon.pro';
+const isPro = () => { try { return localStorage.getItem(PRO_KEY) === '1'; } catch(e){ return false; } };
+let paywallThen = null;
+
+function openPaywall(then){
+  paywallThen = then || null;
+  const active = isPro();
+  sheet(`
+    <h2>${active ? 'Pro включён' : 'Это функция Pro'}</h2>
+    <p class="lead">${active
+      ? 'Экспорт, публикация и перенос на другое устройство доступны.'
+      : 'Создавать, открывать и пользоваться приложениями — бесплатно и без ограничений. Pro нужен только чтобы вынести приложение наружу.'}</p>
+    <div class="perm"><div class="p-ic">✨</div><div><b>В Pro</b><span>Экспорт стола в файл, публикация в Плеяде, перенос на телефон</span></div></div>
+    <div class="perm"><div class="p-ic">∞</div><div><b>Всегда бесплатно</b><span>Свои приложения, данные, шина событий, импорт</span></div></div>
+    <div class="acts" style="justify-content:space-between;margin-top:14px">
+      <button class="btn ghost" id="pwDemo">${active ? 'Выключить демо' : 'Включить демо Pro'}</button>
+      <button class="btn primary" id="pwOk">${active ? 'Продолжить' : 'Понятно'}</button>
+    </div>`);
+  $('#pwOk').onclick = ()=>{ closeSheet(); const f = paywallThen; paywallThen = null; if(active && f) f(); };
+  $('#pwDemo').onclick = ()=>{
+    try {
+      if(isPro()){ localStorage.removeItem(PRO_KEY); toast('Демо Pro выключено', 'Снова бесплатная версия', '✨'); }
+      else { localStorage.setItem(PRO_KEY,'1'); toast('Демо Pro включено', 'Экспорт и публикация открыты', '✨'); }
+    }catch(e){}
+    closeSheet();
+    const f = paywallThen; paywallThen = null;
+    if(f && isPro()) f();
+  };
+}
 let THEME_MODE = (function(){ try{ return localStorage.getItem(THEME_KEY) || 'dark'; }catch(e){ return 'dark'; } })();
 let WALL = null;
 const mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
@@ -2335,6 +2366,10 @@ function openSettings(){
       <button class="btn danger" id="stWipe">Сбросить всё</button>
       <button class="btn primary" id="stOk">Готово</button>
     </div>
+    <div class="perm" style="margin-top:16px"><div class="p-ic">✨</div><div><b id="stProState">Бесплатная версия</b><span>Экспорт и публикация — в Pro. Создание и использование — всегда бесплатно</span></div></div>
+    <div class="acts" style="justify-content:flex-start;margin-top:6px">
+      <button class="btn ghost sm" id="stProBtn">Демо Pro</button>
+    </div>
     <div style="margin-top:16px;font-size:11px;color:#5D6375;line-height:1.7">
       НУКЛОН v2 · среда для твоих приложений<br>
       Каждое приложение — отдельный нуклон, они общаются через шину событий.
@@ -2344,6 +2379,19 @@ function openSettings(){
 
   $('#stOk').onclick = closeSheet;
   $('#stExp').onclick = exportAll;
+  const proState = $('#stProState'), proBtn = $('#stProBtn');
+  const syncPro = ()=>{
+    proState.textContent = isPro() ? 'Pro (демо)' : 'Бесплатная версия';
+    proBtn.textContent = isPro() ? 'Выключить демо' : 'Демо Pro';
+  };
+  syncPro();
+  proBtn.onclick = ()=>{
+    try {
+      if(isPro()) localStorage.removeItem(PRO_KEY); else localStorage.setItem(PRO_KEY,'1');
+    }catch(e){}
+    syncPro();
+    toast(isPro() ? 'Демо Pro включено' : 'Демо выключено', isPro() ? 'Экспорт и публикация открыты' : 'Снова бесплатная версия', '✨');
+  };
 
   const themeBtns = $$('#stTheme button');
   const syncThemeBtns = ()=> themeBtns.forEach(b => b.classList.toggle('on', b.dataset.t === THEME_MODE));
@@ -2467,6 +2515,7 @@ function saveFile(fileName, text, mime){
 }
 
 async function exportAll(){
+  if(!isPro()){ openPaywall(exportAll); return; }
   try{
     const data = await Store.dump();
     const name = 'sota-backup-' + new Date().toISOString().slice(0,10) + '.json';

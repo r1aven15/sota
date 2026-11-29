@@ -6,6 +6,7 @@
 
 - **Приложение:** https://r1aven15.github.io/sota/
 - **Урок вайб-кодинга (24 слайда):** https://r1aven15.github.io/sota/deck.html
+- **Плеяда — сообщество (прототип):** https://r1aven15.github.io/sota/hub.html
 - **Презентация проекта:** https://r1aven15.github.io/sota/deck-pitch.html
 - **Бизнес-план:** [BUSINESS.md](BUSINESS.md)
 
@@ -60,6 +61,7 @@ Sota.open('budget');                     // открыть другое прил
 index.html    — всё приложение: оболочка, SDK, четыре встроенные Нуклоны
 deck.html     — урок вайб-кодинга, 24 слайда: формула промпта, конструктор, квиз
 deck-pitch.html — презентация проекта для инвесторов и партнёров
+hub.html      — прототип сообщества: лента, промпты, публикация в Pro
 BUSINESS.md   — бизнес-план: рынок, монетизация, юнит-экономика, GTM
 ```
 
