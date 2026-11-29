@@ -22,7 +22,17 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);line-height:1.5;
+@keyframes hubIn{from{opacity:0}to{opacity:1}}
+@keyframes hubOut{to{opacity:0}}
+html.embed .top,html.embed .hero{display:none}
+html.embed .tabs{padding-top:14px}
+html.embed .feed{padding-bottom:40px}
+html.embed{scrollbar-width:thin;scrollbar-color:#2f2f3a transparent}
+html.embed ::-webkit-scrollbar{width:9px;height:9px}
+html.embed ::-webkit-scrollbar-thumb{background:#2f2f3a;border-radius:9px}
+html.embed ::-webkit-scrollbar-track{background:transparent}
+body.hub-leaving{animation:hubOut .16s ease-in forwards;pointer-events:none}
+body{margin:0;animation:hubIn .22s ease-out;background:var(--ink);color:var(--paper);font-family:var(--body);line-height:1.5;
   -webkit-font-smoothing:antialiased;min-height:100%}
 body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
   background:
@@ -189,8 +199,8 @@ button{font-family:inherit;font-size:inherit}
 .check input{margin-top:3px;width:16px;height:16px;accent-color:var(--amber)}
 .check span{font-size:13px;color:#ded7ea}
 .check small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
-.pricebox{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px dashed rgba(255,122,107,.4);
-  background:rgba(255,122,107,.06);font-size:12.5px;color:#ffc4bb;margin-top:8px}
+.pricebox{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.14);
+  background:rgba(255,255,255,.03);font-size:12.5px;color:var(--muted);margin-top:8px}
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .rule{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .rule b{display:block;font-size:13.5px;margin-bottom:2px}
@@ -254,6 +264,10 @@ button{font-family:inherit;font-size:inherit}
 .fbrow .tx span{display:block;overflow-wrap:anywhere}
 .fbempty{color:var(--dim);font-size:12.5px}
 </style>
+<script>
+  /* Встроенная Плеяда: внутри окна НУКЛОНА своя шапка и обложка не нужны. */
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
 </head>
 <body>
 
@@ -689,11 +703,16 @@ button{font-family:inherit;font-size:inherit}
     drawComments();
     if (a.remote) loadComments(a);
 
-    const packLink = () => 'index.html#a=' + b64url(JSON.stringify({
+    const packPayload = () => ({
       t: 'app', v: 1, name: a.name, icon: a.icon, html: a.html, desc: a.desc, author: a.author, at: Date.now()
-    }));
+    });
+    const packLink = () => 'index.html#a=' + b64url(JSON.stringify(packPayload()));
 
     document.getElementById('dl').onclick = () => {
+      if (embedded && window.parent !== window) {
+        window.parent.postMessage({ sota: 'install', payload: packPayload() }, '*');
+        return;
+      }
       window.open(packLink(), '_blank', 'noopener');
     };
 
@@ -1247,10 +1266,30 @@ button{font-family:inherit;font-size:inherit}
     } catch (e) {
       SERVER = false;
       setLive(0);
+      toast('Сервер недоступен — показаны демо-приложения');
     }
   }
 
   boot();
+
+  /* Встроенная Плеяда живёт в окне НУКЛОНА: чужие страницы — в новую вкладку,
+     отдельная Плеяда — с мягким затемнением вместо белой вспышки. */
+  const embedded = document.documentElement.classList.contains('embed');
+  document.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('#') || /^https?:/.test(href)) return;
+    if (embedded) a.target = '_blank';
+  });
+  if (!embedded) document.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const a = e.target.closest('a[href]');
+    if (!a || a.target === '_blank') return;
+    const href = a.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || /^https?:/.test(href)) return;
+    e.preventDefault();
+    document.body.classList.add('hub-leaving');
+    setTimeout(() => { location.href = href; }, 150);
+  }, true);
 })();
 </script>
 </body>

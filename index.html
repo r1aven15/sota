@@ -171,6 +171,9 @@ input,textarea,select{font:inherit;color:inherit}
 }
 .tile:hover .hex::before{background:radial-gradient(circle at 50% 26%,var(--hexAH) 0%,var(--hexBH) 76%)}
 .tile:hover .hex::after{border-color:rgba(70,224,255,.85);box-shadow:0 0 20px rgba(70,224,255,.3)}
+.hex .glyph svg,.perm .p-ic svg,.dk span svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.perm .p-ic svg{width:30px;height:30px;margin-top:-1px}
+.dk span svg{width:18px;height:18px}
 .hex .glyph{position:relative;z-index:1;font-size:25px;line-height:1;
   filter:saturate(1.1) drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .hex .glyph.txt{font-size:18px;font-weight:800;letter-spacing:-.02em;
@@ -782,6 +785,11 @@ const $  = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const uid = p => p + '.' + Math.random().toString(36).slice(2,9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Иконка приложения — либо эмодзи, либо целый <svg> из Плеяды. Резать svg нельзя. */
+const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && /<\/svg>$/i.test(v.trim());
+const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
+const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
+const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
 const hhmm = () => new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 const isMobile = () => window.innerWidth <= 720;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -980,7 +988,7 @@ function renderDesk(){
       </button>
       <div class="tile-in">
         <div class="hex">
-          <div class="glyph ${/^[A-Za-zА-Яа-я0-9]{1,2}$/.test(a.icon||'')?'txt':''}">${esc(a.icon||'🧩')}</div>
+          <div class="glyph ${/^[A-Za-zА-Яа-я0-9]{1,2}$/.test(a.icon||'')?'txt':''}">${iconHTML(a.icon,'🧩')}</div>
           <div class="label">${esc(a.name)}</div>
         </div>
       </div>`;
@@ -1045,7 +1053,7 @@ function renderDock(){
     const d = document.createElement('div');
     d.className = 'dk run';
     d.title = inst.app.name;
-    d.innerHTML = `<span>${esc(inst.app.icon||'🧩')}</span><i class="rd"></i>`;
+    d.innerHTML = `<span>${iconHTML(inst.app.icon,'🧩')}</span><i class="rd"></i>`;
     d.onclick = ()=> focusWin(inst);
     dock.appendChild(d);
   });
@@ -1132,7 +1140,7 @@ async function openApp(appId){
   win.innerHTML = `
     <div class="win-head">
       <span class="win-dot"></span>
-      <span class="win-title">${esc(app.icon||'')} ${esc(app.name)}</span>
+      <span class="win-title">${esc(iconText(app.icon,''))} ${esc(app.name)}</span>
       <div class="win-tools">
         ${isMobile()?`<button class="wbtn back" data-w="back" title="На рабочий стол">${winIcons.back}<span>Стол</span></button>`:''}
         <button class="wbtn" data-w="full" title="Во весь экран">${winIcons.full}</button>
@@ -1166,6 +1174,67 @@ async function openApp(appId){
   renderDock();
   renderDesk();
   if(isMobile()){ try{ history.pushState({sotaWin:iid}, ''); }catch(e){} }
+}
+
+/* Страницы сайта (Плеяда) открываются окном на столе, а не новой вкладкой:
+   так сообщество выглядит частью НУКЛОНА, а не отдельным сайтом. */
+function openPage(url, title, icon, size){
+  const key = 'page:' + url.split('#')[0];
+  const ex = [...instances.values()].find(i => i.appId === key);
+  if(ex){ focusWin(ex); return ex; }
+
+  const iid = uid('i');
+  const win = document.createElement('div');
+  win.className = 'win';
+  const w = (size && size.w) || 1060, h = (size && size.h) || 720;
+  if(isMobile()){
+    const bb = Math.max(0, Math.round($('#bar').getBoundingClientRect().bottom));
+    win.style.cssText += `left:0;top:${bb}px;width:100%;height:calc(100% - ${bb}px);border-radius:0`;
+  }else{
+    const vw = Math.min(w, window.innerWidth - 60), vh = Math.min(h, window.innerHeight - 110);
+    win.style.width = vw + 'px';
+    win.style.height = vh + 'px';
+    win.style.left = Math.round((window.innerWidth - vw) / 2) + 'px';
+    win.style.top = Math.round(Math.max(58, (window.innerHeight - vh) / 2)) + 'px';
+  }
+  win.style.zIndex = ++zTop;
+  win.innerHTML = `
+    <div class="win-head">
+      <span class="win-dot"></span>
+      <span class="win-title">${esc(icon || '')} ${esc(title)}</span>
+      <div class="win-tools">
+        ${isMobile()?`<button class="wbtn back" data-w="back" title="На рабочий стол">${winIcons.back}<span>Стол</span></button>`:''}
+        <button class="wbtn" data-w="full" title="Во весь экран">${winIcons.full}</button>
+        <button class="wbtn" data-w="min" title="Свернуть">${winIcons.min}</button>
+        <button class="wbtn" data-w="max" title="Развернуть">${winIcons.max}</button>
+        <button class="wbtn x" data-w="close" title="Закрыть">${winIcons.x}</button>
+      </div>
+    </div>
+    <div class="win-body"></div>
+    ${isMobile()?'':'<div class="win-resize"></div>'}`;
+
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads');
+  frame.setAttribute('allow','autoplay; fullscreen');
+  frame.src = url;
+  win.querySelector('.win-body').appendChild(frame);
+  $('#wins').appendChild(win);
+
+  const inst = {iid, appId:key, app:{name:title, icon:icon || ''}, iframe:frame, win, subs:[], page:true};
+  instances.set(iid, inst);
+  win.querySelector('[data-w=close]').onclick = ()=> closeWin(inst);
+  const bkBtn = win.querySelector('[data-w=back]');
+  if(bkBtn) bkBtn.onclick = ()=> closeWin(inst);
+  win.querySelector('[data-w=full]').onclick  = ()=> enterFocus(inst);
+  win.querySelector('[data-w=min]').onclick   = ()=> minimize(inst);
+  win.querySelector('[data-w=max]').onclick   = ()=> toggleMax(inst);
+  win.addEventListener('pointerdown', ()=> focusWin(inst), true);
+  makeDraggable(win, inst);
+  makeResizable(win, inst);
+  renderDock();
+  renderDesk();
+  if(isMobile()){ try{ history.pushState({sotaWin:iid}, ''); }catch(e){} }
+  return inst;
 }
 
 function focusWin(inst){
@@ -2103,7 +2172,7 @@ const ACTIONS = [
   { ic:'📥', t:'Импорт резервной копии', s:'Восстановить из файла', k:'', run:()=>importAll() },
   { ic:'🔔', t:'Уведомления',          s:'Всё важное от приложений', k:'', run:()=>openNotes() },
   { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
-  { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>window.open('hub.html','_blank','noopener') },
+  { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>openPage('hub.html?embed=1','Плеяда · сообщество','🌌') },
   { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.SotaShare && window.SotaShare.publishPicker()); } else if(window.SotaShare) window.SotaShare.publishPicker(); } },
   { ic:'💬', t:'Отзыв тестера',        s:'Что получилось, что сломалось, чего хочется', k:'', run:()=>{ if(window.SotaShare) window.SotaShare.feedback(''); } },
   { ic:'⚙️', t:'Настройки',            s:'Данные, сброс, о программе', k:'', run:()=>openSettings() }
@@ -2466,7 +2535,7 @@ function appDataSheet(app){
   Store.kvAll(app.id).then(kv=>{
     const json = JSON.stringify(kv, null, 2);
     sheet(`
-      <h2>${esc(app.icon)} ${esc(app.name)}</h2>
+      <h2>${esc(iconText(app.icon,''))} ${esc(app.name)}</h2>
       <p class="lead">Данные приложения. Только этот браузер их видит.</p>
       <textarea readonly style="min-height:180px">${esc(json)}</textarea>
       <div class="acts" style="justify-content:space-between">
@@ -2701,7 +2770,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     const app = {
       id: uid('app'),
       name: String(p.name || 'Приложение').slice(0, 60),
-      icon: String(p.icon || '🧩').slice(0, 4),
+      icon: normIcon(p.icon, '🧩'),
       kind: 'html',
       html: String(p.html || ''),
       w: 520, h: 640, trusted: false, perms: ['bus','notify'], created: Date.now(),
@@ -2748,7 +2817,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     const count = isProj ? (p.apps || []).length : 1;
     sheet(`
       <h2>${isProj ? 'Проект' : 'Приложение'} от ${esc(p.author || 'Анонима')}</h2>
-      <div class="perm"><div class="p-ic">${esc(isProj ? (p.icon || '🗂') : (p.icon || '🧩'))}</div>
+      <div class="perm"><div class="p-ic">${iconHTML(p.icon, isProj ? '🗂' : '🧩')}</div>
         <div><b>${esc(p.name || 'Без названия')}</b>
         <span>${esc(p.desc || (isProj ? count + ' приложений в наборе' : 'Приложение для НУКЛОНЫ'))}</span></div></div>
       <p class="lead" style="font-size:12.5px">Код будет работать в песочнице: к другим нуклонам — только через шину событий.</p>
@@ -2770,6 +2839,15 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   function clearHash(){
     try{ history.replaceState(null, '', location.pathname); }catch(e){ location.hash = ''; }
   }
+
+  /* Плеяда в окне присылает пакет приложения: ставим без новой вкладки. */
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if(d.sota !== 'install' || !d.payload || !d.payload.t) return;
+    const fromPage = [...instances.values()].some(i => i.page && i.iframe && i.iframe.contentWindow === e.source);
+    if(!fromPage) return;
+    incomingSheet(d.payload, 'hub');
+  });
 
   async function handleHash(){
     const h = location.hash || '';
@@ -2960,7 +3038,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
         const r = await postApp(payload, who);
         closeSheet();
         toast('В Плеяде', '«' + name + '» уже в каталоге', '📤');
-        setTimeout(()=>window.open('hub.html#app=' + r.id, '_blank', 'noopener'), 500);
+        setTimeout(()=>openPage('hub.html?embed=1#app=' + r.id, 'Плеяда · сообщество', '🌌'), 500);
       }catch(e){
         btn.disabled = false; btn.textContent = 'Отправить';
         if(serverless(e)){
@@ -3094,7 +3172,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       ${list.map((a, i)=>`
         <div style="border:1px solid rgba(var(--w),.09);border-radius:14px;padding:12px;background:rgba(var(--w),.03)">
           <div style="display:flex;gap:9px;align-items:center;margin-bottom:6px">
-            <span style="font-size:20px">${esc(a.icon || '🧩')}</span>
+            <span style="font-size:20px">${iconHTML(a.icon, '🧩')}</span>
             <b style="font-size:13.5px">${esc(a.name)}</b>
           </div>
           <div style="font-size:11.5px;color:#8E95A8;line-height:1.45;min-height:32px">${esc(a.desc || '')}</div>
