@@ -452,6 +452,11 @@ button{font-family:inherit;font-size:inherit}
 
   const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
+  const MINE_KEY = 'nuklon.hub.mine';
+  function loadMine(){ try { const raw = localStorage.getItem(MINE_KEY); return raw ? JSON.parse(raw) : []; } catch(e){ return []; } }
+  function saveMine(){ try { localStorage.setItem(MINE_KEY, JSON.stringify(APPS.filter(a => a.author === 'Ты'))); } catch(e){} }
+  loadMine().reverse().forEach(a => APPS.unshift(a));
+
   function cardHTML(a){
     return '<article class="card" data-id="' + a.id + '" tabindex="0">'
       + '<span class="badge">бесплатно</span>'
@@ -697,6 +702,7 @@ button{font-family:inherit;font-size:inherit}
       const push = () => {
         APPS.unshift({ id: 'mine' + Date.now(), name, icon: '<svg viewBox="0 0 24 24" style="color:#ffb347"><path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/></svg>', author: 'Ты', tags: tags.length ? tags : ['new'],
           desc: desc || 'Без описания', prompt: 'Промпт не указан', likes: 0, remixes: 0, comments: [], html });
+        saveMine();
         closeModal(); render(); toast('Опубликовано. Проверка займёт до часа');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
