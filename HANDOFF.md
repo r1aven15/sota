@@ -30,7 +30,8 @@ git clone https://github.com/r1aven15/sota && cd sota   # если репози�
 - Сайт (PWA): https://r1aven15.github.io/sota/
 - APK (всегда последняя сборка): https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk
 - Репозиторий: https://github.com/r1aven15/sota (ветка `main` — код и сайт)
-- Презентация: `deck.html`
+- Урок вайб-кодинга: `deck.html` (20 слайдов, стрелки/пробел, N — заметки ведущего)
+- Презентация проекта: `deck-pitch.html`
 - Документы: `README.md` (возможности по версиям), `ROADMAP.md` (план запуска),
   `BUSINESS.md` (экономика), `NAMES.md` (проверка названия)
 
@@ -81,7 +82,7 @@ python3 -m http.server 12000
 
 - **Название.** В `NAMES.md` зафиксировано, что «НУКЛОН» близок к учётным/бухгалтерским
   продуктам, риск претензий. Окончательного имени нет. Менять — одним проходом по
-  `index.html`, `deck.html`, `BUSINESS.md`, `README.md`, `catalog.json`.
+  `index.html`, `deck.html`, `deck-pitch.html`, `BUSINESS.md`, `README.md`, `catalog.json`.
 - **Позиционирование витрины.** Рекомендация: готовые полезные приложения + «можешь
   попросить ИИ сделать своё», маркетплейс — после 5–10 тыс. активных.
 - **Сервер.** Пока всё локально. Для ленты/соцсети понадобится бэкенд; в тесте — без него.
