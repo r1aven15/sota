@@ -255,6 +255,11 @@ async function api(req, res, url) {
       html, likes: 0, remixes: 0, likedBy: [], comments: [], createdAt: now()
     };
     if (!app.name) return json(res, 400, { error: 'Нужно название' });
+    // здесь встанет очередь проверки: возрастной рейтинг, жалобы, ручное подтверждение
+    for (const f of [app.name, app.desc, app.prompt]) {
+      const low = f.toLowerCase();
+      if (BAD.some(w => low.includes(w))) return json(res, 400, { error: 'Название или описание не прошли проверку' });
+    }
     db.apps.unshift(app);
     save();
     broadcast({ type: 'app', app: { id: app.id, name: app.name, author: app.author } });

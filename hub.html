@@ -557,6 +557,30 @@ button{font-family:inherit;font-size:inherit}
 
   /* ---------- панель приложения ---------- */
   const cnt = a => a.remote ? (a.cCount || 0) : a.comments.length;
+  /* Превью в каталоге живёт без НУКЛОНЫ: даём минимальный Sota, чтобы приложения не падали */
+  const PREVIEW_SHIM = '<scr' + 'ipt>(function(){'
+    + 'var P="sota:";'
+    + 'function toast(t,x){try{var d=document.createElement("div");'
+    + 'd.textContent=t+(x?" — "+x:"");'
+    + 'd.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d1f27;color:#f5f3ff;'
+    + 'border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;font:13px/1.4 system-ui,sans-serif;z-index:99999";'
+    + 'document.body.appendChild(d);setTimeout(function(){d.remove();},3000);}catch(e){}}'
+    + 'var subs={};window.Sota={'
+    + 'get:function(k,d){try{var v=localStorage.getItem(P+k);return Promise.resolve(v==null?d:JSON.parse(v));}catch(e){return Promise.resolve(d);}},'
+    + 'set:function(k,v){try{localStorage.setItem(P+k,JSON.stringify(v));}catch(e){}return Promise.resolve();},'
+    + 'on:function(t,f){(subs[t]=subs[t]||[]).push(f);return function(){subs[t]=(subs[t]||[]).filter(function(x){return x!==f;});};},'
+    + 'emit:function(t,p){(subs[t]||[]).forEach(function(f){try{f(p);}catch(e){}});},'
+    + 'notify:function(t,x){toast(t,x);},toast:toast,haptic:function(){},'
+    + 'open:function(){toast("Связи приложений работают в НУКЛОНЕ","Забери приложение себе");}'
+    + '};})();</scr' + 'ipt>';
+
+  function b64url(str){
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
   let panelApp = null, panelDraw = null;
 
   async function loadComments(a){
@@ -604,6 +628,8 @@ button{font-family:inherit;font-size:inherit}
       + '<button class="btn" id="remix">Переделать</button>'
       + '<button class="btn ghost" id="rep">Пожаловаться</button>'
       + '</div>'
+      + '<p style="font-size:12px;color:var(--dim);margin:-4px 0 10px">'
+      + '<span id="dlf" style="text-decoration:underline;cursor:pointer">или скачать файлом</span></p>'
       + '<p style="color:#cfc8dd;font-size:13.5px;margin:0 0 4px">' + esc(a.desc) + '</p>'
       + '<div class="sec">Промпт, которым это сделано</div>'
       + '<div class="prompt"><header><span>промпт автора</span><button class="copy" id="cp">Скопировать</button></header>'
@@ -615,7 +641,7 @@ button{font-family:inherit;font-size:inherit}
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('title', a.name);
-    f.srcdoc = a.html;
+    f.srcdoc = PREVIEW_SHIM + a.html;
     document.getElementById('pv').appendChild(f);
 
     const drawComments = () => {
@@ -630,7 +656,15 @@ button{font-family:inherit;font-size:inherit}
     drawComments();
     if (a.remote) loadComments(a);
 
+    const packLink = () => 'index.html#a=' + b64url(JSON.stringify({
+      t: 'app', v: 1, name: a.name, icon: a.icon, html: a.html, desc: a.desc, author: a.author, at: Date.now()
+    }));
+
     document.getElementById('dl').onclick = () => {
+      window.open(packLink(), '_blank', 'noopener');
+    };
+
+    document.getElementById('dlf').onclick = () => {
       const blob = new Blob([a.html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1092,6 +1126,8 @@ button{font-family:inherit;font-size:inherit}
       }, 20000);
       if (location.hash === '#publish') setTimeout(openPublish, 300);
       if (location.hash === '#chat') setTimeout(openChat, 400);
+      const deep = (location.hash || '').match(/^#app=([\w]+)$/);
+      if (deep) setTimeout(() => openPanel(deep[1]), 300);
     } catch (e) {
       SERVER = false;
       setLive(0);

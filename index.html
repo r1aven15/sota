@@ -1071,6 +1071,7 @@ function appMenu(e, app){
     <div data-a="full" style="padding:9px 12px;border-radius:8px;cursor:pointer">⛶ Во весь экран</div>
     <div data-a="rename" style="padding:9px 12px;border-radius:8px;cursor:pointer">✏️ Переименовать</div>
     <div data-a="share" style="padding:9px 12px;border-radius:8px;cursor:pointer">🔗 Поделиться</div>
+    <div data-a="pub" style="padding:9px 12px;border-radius:8px;cursor:pointer">📤 Отправить в Плеяду</div>
     <div data-a="data" style="padding:9px 12px;border-radius:8px;cursor:pointer">📦 Данные приложения</div>
     <div data-a="del" style="padding:9px 12px;border-radius:8px;cursor:pointer;color:#FF7A6B">🗑 Удалить</div>`;
   m.querySelectorAll('[data-a]').forEach(el=>{
@@ -1084,6 +1085,7 @@ function appMenu(e, app){
       });
       if(a==='rename') renameApp(app);
       if(a==='share' && window.SotaShare) window.SotaShare.app(app);
+      if(a==='pub' && window.SotaShare) (isPro() ? window.SotaShare.publish(app) : openPaywall(()=>window.SotaShare.publish(app)));
       if(a==='data') appDataSheet(app);
       if(a==='del') deleteApp(app);
     };
@@ -2100,7 +2102,7 @@ const ACTIONS = [
   { ic:'🔔', t:'Уведомления',          s:'Всё важное от приложений', k:'', run:()=>openNotes() },
   { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
   { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>window.open('hub.html','_blank','noopener') },
-  { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.open('hub.html#publish','_blank','noopener')); } else window.open('hub.html#publish','_blank','noopener'); } },
+  { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.SotaShare && window.SotaShare.publishPicker()); } else if(window.SotaShare) window.SotaShare.publishPicker(); } },
   { ic:'⚙️', t:'Настройки',            s:'Данные, сброс, о программе', k:'', run:()=>openSettings() }
 ];
 
@@ -2820,6 +2822,147 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     $('#shClose').onclick = closeSheet;
   }
 
+  /* ---------- публикация в Плеяду ---------- */
+  const PLEYADA_ME = 'nuklon.me', PLEYADA_OUTBOX = 'nuklon.outbox';
+  const apiBase = ()=>{ try { return localStorage.getItem('nuklon.api') || ''; } catch(e){ return ''; } };
+  const meNow = ()=>{
+    try { const m = JSON.parse(localStorage.getItem(PLEYADA_ME) || 'null'); return m && m.token ? m : null; }
+    catch(e){ return null; }
+  };
+  const outbox = ()=>{ try { return JSON.parse(localStorage.getItem(PLEYADA_OUTBOX) || '[]') || []; } catch(e){ return []; } };
+  const setOutbox = list => { try { localStorage.setItem(PLEYADA_OUTBOX, JSON.stringify(list.slice(-5))); } catch(e){} };
+  const serverless = e => e && (e instanceof TypeError || e.status === 404 || e.status === 405 ||
+    e.status === 501 || (e.status >= 502 && e.status <= 504));
+
+  async function apiPost(path, body, token){
+    const r = await fetch(apiBase() + path, {
+      method: 'POST',
+      headers: token ? { 'content-type':'application/json', 'x-token': token } : { 'content-type':'application/json' },
+      body: JSON.stringify(body)
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ const e = new Error(j.error || 'Сервер ответил ' + r.status); e.status = r.status; throw e; }
+    return j;
+  }
+
+  async function joinPleyada(name){
+    const u = await apiPost('/api/join', { name });
+    localStorage.setItem(PLEYADA_ME, JSON.stringify({ token: u.token, name: u.name }));
+    return u;
+  }
+
+  async function postApp(payload, name){
+    let m = meNow() || await joinPleyada(name);
+    try {
+      return await apiPost('/api/apps', payload, m.token);
+    } catch(e){
+      if(e.status !== 401) throw e;
+      localStorage.removeItem(PLEYADA_ME);
+      m = await joinPleyada(name);
+      return await apiPost('/api/apps', payload, m.token);
+    }
+  }
+
+  async function flushOutbox(){
+    const list = outbox();
+    if(!list.length) return;
+    const left = [];
+    for(const item of list){
+      try { await postApp(item.payload, item.name); } catch(e){ left.push(item); }
+    }
+    setOutbox(left);
+    if(left.length < list.length) toast('Плеяда догнала', (list.length - left.length) + ' отложенных улетело', '📤');
+  }
+
+  function publishPicker(){
+    const list = APPS.slice(0, 40);
+    if(!list.length){ toast('Нечего отправлять', 'Сначала собери приложение', '🧩'); return; }
+    sheet(`
+      <h2>Отправить в Плеяду</h2>
+      <p class="lead">Выбери приложение со стола — оно уйдёт в каталог сообщества.</p>
+      <div id="pbList" style="display:grid;gap:8px;max-height:46vh;overflow:auto;margin:6px 0 4px"></div>
+      <div class="acts" style="justify-content:flex-end"><button class="btn ghost" id="pbPickCancel">Отмена</button></div>`);
+    const box = $('#pbList');
+    list.forEach(a=>{
+      const b = document.createElement('button');
+      b.className = 'btn ghost';
+      b.style.cssText = 'justify-content:flex-start;text-align:left';
+      b.innerHTML = '<span style="margin-right:8px">' + esc(a.icon || '🧩') + '</span><b>' + esc(a.name) + '</b>';
+      b.onclick = ()=>{ closeSheet(); setTimeout(()=>publishSheet(a), 120); };
+      box.appendChild(b);
+    });
+    $('#pbPickCancel').onclick = closeSheet;
+  }
+
+  function publishSheet(a){
+    const m = meNow();
+    const who = (m && m.name) || PROFILE.name || '';
+    sheet(`
+      <h2>Отправить в Плеяду</h2>
+      <p class="lead">Приложение попадёт в каталог сообщества: его увидят, заберут себе и переделают под себя.</p>
+      <div class="row2">
+        <div><label>Название</label><input type="text" id="pbName" maxlength="60" value="${esc(a.name || '')}"></div>
+        <div style="flex:0 0 84px"><label>Иконка</label><input type="text" id="pbIcon" maxlength="2" value="${esc(a.icon || '🧩')}"></div>
+      </div>
+      <label>Одна фраза о том, что это</label>
+      <input type="text" id="pbDesc" maxlength="120" value="${esc(a.desc || '')}" placeholder="Трекер воды: восемь кружков и счётчик">
+      <label>Теги через запятую</label>
+      <input type="text" id="pbTags" maxlength="60" placeholder="дом, здоровье">
+      <label>Промпт, которым собрано (необязательно)</label>
+      <textarea id="pbPrompt" style="min-height:76px" placeholder="Вставь промпт — по нему другие сделают свою версию"></textarea>
+      <label>Подпись автора</label>
+      <input type="text" id="pbWho" maxlength="40" value="${esc(who)}" placeholder="Имя, видно всем">
+      <div class="perm" style="margin-top:12px"><div class="p-ic">🔍</div>
+        <div><b>Проверка пока ручная</b><span>Ссылки, цены и запрещённое сервер отбивает сразу. Очередь проверки 18+ и жалоб — следующий шаг.</span></div></div>
+      <div class="acts" style="justify-content:space-between">
+        <button class="btn ghost" id="pbCancel">Отмена</button>
+        <button class="btn primary" id="pbGo">Отправить</button>
+      </div>`);
+
+    $('#pbCancel').onclick = closeSheet;
+    $('#pbGo').onclick = async ()=>{
+      const name = $('#pbName').value.trim();
+      if(!name){ toast('Нужно название', 'Как назвать приложение?', '⚠️'); return; }
+      const who = $('#pbWho').value.trim() || 'Аноним';
+      const html = a.html || '';
+      const ext = (html.match(/https?:\/\/[^\s"'<>)]+/gi) || []).slice(0, 3);
+      if(ext.length){
+        toast('Нужен файл без интернета', 'Приложение тянет из сети: ' + ext.join(', ') +
+          '. Плеяда берёт только самодостаточные файлы — вшей библиотеку или обойдись без неё.', '⚠️', 8000);
+        return;
+      }
+      if(html.length > 300000){
+        toast('Файл слишком большой', 'Лимит Плеяды — 300 КБ на приложение', '⚠️');
+        return;
+      }
+      const payload = {
+        name,
+        icon: $('#pbIcon').value.trim() || '🧩',
+        desc: $('#pbDesc').value.trim(),
+        tags: $('#pbTags').value.split(',').map(t=>t.trim()).filter(Boolean).slice(0,4),
+        prompt: $('#pbPrompt').value.trim(),
+        html
+      };
+      const btn = $('#pbGo');
+      btn.disabled = true; btn.textContent = 'Отправляем…';
+      try{
+        const r = await postApp(payload, who);
+        closeSheet();
+        toast('В Плеяде', '«' + name + '» уже в каталоге', '📤');
+        setTimeout(()=>window.open('hub.html#app=' + r.id, '_blank', 'noopener'), 500);
+      }catch(e){
+        btn.disabled = false; btn.textContent = 'Отправить';
+        if(serverless(e)){
+          setOutbox(outbox().concat([{ payload, name: who, at: Date.now() }]));
+          closeSheet();
+          toast('Плеяда в демо-режиме', 'Приложение в очереди — улетит, когда поднимется сервер', '🕓');
+        } else {
+          toast('Плеяда не приняла', e.message, '⚠️');
+        }
+      }
+    };
+  }
+
   /* ---------- панель сообщества ---------- */
   function openCommunity(tab){
     sheet(`
@@ -3016,6 +3159,9 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   /* ---------- хук из appMenu ---------- */
   window.SotaShare = {
     app(a){ shareSheet(packApp(a)); },
+    publish(a){ publishSheet(a); },
+    publishPicker,
+    flushOutbox,
     project(p){ shareSheet(packProject(p)); },
     receive: incomingSheet,
     install: installPayload
@@ -3028,12 +3174,13 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       PROJECTS = (await Store.meta('projects', [])) || [];
       renderDesk();
       handleHash();
+      setTimeout(flushOutbox, 3000);
     }catch(e){ console.warn('[НУКЛОН] community', e); }
   };
 
   window.addEventListener('hashchange', handleHash);
 
-  window.SotaShare = { install: installPayload, b64e, b64d, parse: parseInput };
+  Object.assign(window.SotaShare, { install: installPayload, b64e, b64d, parse: parseInput });
 
   const socBtn = document.getElementById('socBtn');
   if(socBtn) socBtn.onclick = ()=> openCommunity('feed');
