@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>НУКЛОН — презентация</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  :root{
+    --bg:#07080B;
+    --panel:rgba(255,255,255,.035);
+    --line:rgba(255,255,255,.09);
+    --amber:#F2A03D;
+    --amber2:#FFC46B;
+    --text:#EEF0F6;
+    --dim:#8E95A8;
+    --dim2:#5D6375;
+    --green:#3DD68C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);overflow:hidden;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    color:var(--text);-webkit-font-smoothing:antialiased;letter-spacing:-.02em}
+
+  /* фон */
+  .bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .bg::before{content:'';position:absolute;inset:-20%;
+    background:radial-gradient(60% 50% at 20% 0%,rgba(242,160,61,.16),transparent 60%),
+               radial-gradient(50% 45% at 90% 100%,rgba(61,214,140,.09),transparent 60%),
+               radial-gradient(40% 40% at 70% 20%,rgba(120,90,255,.07),transparent 60%)}
+  .bg::after{content:'';position:absolute;inset:0;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16z' fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E");
+    background-size:112px 192px;mask-image:radial-gradient(70% 70% at 50% 45%,#000 20%,transparent 100%)}
+
+  .stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;
+    transform-origin:center center;z-index:1}
+
+  .slide{position:absolute;inset:0;padding:72px 88px;display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease,visibility .45s}
+  .slide.on{opacity:1;visibility:visible;transform:none}
+
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:22px}
+  .kicker::before{content:'';width:26px;height:2px;background:var(--amber);border-radius:2px}
+
+  h1{font-size:64px;line-height:1.03;font-weight:800;letter-spacing:-.035em}
+  h1.sm{font-size:50px}
+  .lead{margin-top:22px;font-size:19px;line-height:1.55;color:var(--dim);max-width:820px;font-weight:400}
+  .lead b{color:var(--text);font-weight:600}
+  .grad{background:linear-gradient(100deg,var(--amber),var(--amber2) 55%,#fff 110%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .grow{flex:1}
+  .sp{flex:0 0 56px}
+  .row{display:flex;gap:16px}
+  .cards{display:grid;gap:16px}
+  .c2{grid-template-columns:repeat(2,1fr)}
+  .c3{grid-template-columns:repeat(3,1fr)}
+  .c4{grid-template-columns:repeat(4,1fr)}
+  .c5{grid-template-columns:repeat(5,1fr)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 20px;
+    backdrop-filter:blur(10px)}
+  .card .n{font-size:13px;font-weight:700;color:var(--amber);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .card h3{font-size:18px;font-weight:650;margin-bottom:8px;letter-spacing:-.02em}
+  .card p{font-size:14px;line-height:1.5;color:var(--dim)}
+  .big{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}
+
+  ul.list{list-style:none;margin-top:26px;display:flex;flex-direction:column;gap:14px}
+  ul.list li{display:flex;gap:14px;font-size:17px;color:var(--dim);line-height:1.45}
+  ul.list li b{color:var(--text);font-weight:600}
+  ul.list li::before{content:'';flex:none;width:8px;height:8px;margin-top:8px;border-radius:2px;
+    background:var(--amber);transform:rotate(45deg)}
+
+  code,.mono{font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace}
+  pre{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:16px;padding:20px 22px;
+    font-size:14px;line-height:1.75;overflow:hidden;color:#C8CEDD}
+  pre .c{color:#5D6375}
+  pre .k{color:#C08BFF}
+  pre .s{color:#7FD6A0}
+  pre .f{color:var(--amber2)}
+
+  .chain{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .node{padding:12px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
+    font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px}
+  .node i{font-style:normal;font-size:18px}
+  .arrow{color:var(--amber);font-size:16px;opacity:.8}
+  .ev{font-size:12px;color:var(--dim2);margin-top:6px;text-align:center}
+
+  .logo{width:96px;height:96px;display:grid;place-items:center;position:relative;margin-bottom:34px}
+  .logo svg{filter:drop-shadow(0 12px 40px rgba(242,160,61,.45))}
+
+  .foot{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;
+    justify-content:space-between;padding:0 34px;font-size:12px;color:var(--dim2);z-index:3}
+  .bar{position:fixed;left:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--amber),var(--amber2));
+    transition:width .35s ease;z-index:4;box-shadow:0 0 18px rgba(242,160,61,.6)}
+  .dots{display:flex;gap:6px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.16);transition:.25s}
+  .dots i.on{background:var(--amber);transform:scale(1.4)}
+  .hint{letter-spacing:.06em}
+  .brandmini{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.16em;font-size:12px;color:var(--dim)}
+  .brandmini svg{opacity:.9}
+
+  .tag{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;
+    border:1px solid rgba(242,160,61,.35);background:rgba(242,160,61,.1);color:var(--amber2);
+    font-size:12px;font-weight:600;letter-spacing:.02em}
+  .muted{color:var(--dim2)}
+  .divider{height:1px;background:var(--line);margin:26px 0}
+
+  .tl{position:relative;margin-top:34px;padding-left:26px}
+  .tl::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,var(--amber),rgba(242,160,61,.05))}
+  .tl .it{position:relative;margin-bottom:22px}
+  .tl .it::before{content:'';position:absolute;left:-26px;top:6px;width:10px;height:10px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--amber)}
+  .tl .it b{display:block;font-size:16px;margin-bottom:3px}
+  .tl .it span{font-size:14px;color:var(--dim)}
+
+  .end{display:flex;flex-direction:column;height:100%}
+  .end .quote{margin:auto 0}
+  .quote{font-size:40px;line-height:1.25;font-weight:700;letter-spacing:-.03em;max-width:960px}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="stage" id="stage">
+
+  <!-- 1 -->
+  <section class="slide">
+    <div class="logo">
+      <svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8871E"/></linearGradient></defs>
+        <path d="M50 4 92 28v44L50 96 8 72V28z" fill="url(#g1)"/>
+        <path d="M50 32 72 45v20L50 78 28 65V45z" fill="#07080B" opacity=".85"/>
+      </svg>
+    </div>
+    <div class="kicker">v2 · ноябрь 2026</div>
+    <h1>Приложения,<br>которые ты <span class="grad">придумал сам</span></h1>
+    <p class="lead">НУКЛОН — рабочий стол, в котором живут приложения, написанные с ИИ.<br>
+      Попросил. Вставил. Пользуешься. Локально, офлайн, без аккаунтов.</p>
+    <div class="grow"></div>
+    <div class="row" style="gap:10px">
+      <span class="tag">● один HTML-файл</span>
+      <span class="tag">● шина событий</span>
+      <span class="tag">● данные в браузере</span>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="kicker">01 · Проблема</div>
+    <h1 class="sm">ИИ уже пишет код.<br><span class="grad">А жить этому коду негде</span></h1>
+    <ul class="list">
+      <li><b>Папка «Загрузки»</b> — 20 файлов, шесть из них называются index (3).html</li>
+      <li><b>Каждое приложение — остров</b> — бюджет не знает про цели, будильник про привычки</li>
+      <li><b>Страшно запускать</b> — непонятно, что чужой код делает с данными</li>
+      <li><b>Нет мобильности</b> — файл на ноутбуке, а нужен в телефоне</li>
+    </ul>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><div class="big">1 файл</div><p style="margin-top:8px">в среднем живёт один сгенерированный прототип</p></div>
+      <div class="card"><div class="big">0 связей</div><p style="margin-top:8px">между приложениями одного человека</p></div>
+      <div class="card"><div class="big">≈ 10 мин</div><p style="margin-top:8px">чтобы сгенерировать — и столько же, чтобы потерять</p></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="kicker">02 · Идея</div>
+    <h1 class="sm">Нуклоны вместо папок</h1>
+    <p class="lead">Каждое приложение — шестиугольная Нуклон на столе. Нуклоны соединяются. Приложения тоже.</p>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card">
+        <div class="n">Принцип 1</div>
+        <h3>Место, а не файл</h3>
+        <p>Приложение установлено один раз и всегда под рукой — как иконка на телефоне, только своё.</p>
+      </div>
+      <div class="card">
+        <div class="n">Принцип 2</div>
+        <h3>Связи, а не изоляция</h3>
+        <p>Шина событий: одно приложение сообщает — остальные реагируют. Данные текут по смыслу.</p>
+      </div>
+      <div class="card">
+        <div class="n">Принцип 3</div>
+        <h3>Локально, а не в облаке</h3>
+        <p>Всё в браузере. Нет сервера — нет утечки. Приватность не настройка, а архитектура.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="kicker">03 · Как это работает</div>
+    <h1 class="sm">Четыре шага, ноль установок</h1>
+    <div class="sp"></div>
+    <div class="cards c4">
+      <div class="card"><div class="n">Шаг 1</div><h3>Попроси ИИ</h3><p>«Сделай трекер привычек с серией дней»</p></div>
+      <div class="card"><div class="n">Шаг 2</div><h3>Вставь HTML</h3><p>Код или готовый файл — прямо в окно «Добавить приложение»</p></div>
+      <div class="card"><div class="n">Шаг 3</div><h3>Установи</h3><p>Появляется Нуклон на столе. Свои данные, свои права</p></div>
+      <div class="card"><div class="n">Шаг 4</div><h3>Пользуйся</h3><p>Окно, горячие клавиши, поиск ⌘K, мобильный режим</p></div>
+    </div>
+    <p class="lead" style="margin-top:26px;font-size:16px">
+      Внутри уже есть четыре приложения, чтобы стол не был пустым:
+      <b>Будильник · Бюджет · Цели · Привычки</b>.
+    </p>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="kicker">04 · Ключевая технология</div>
+    <h1 class="sm">Шина событий</h1>
+    <p class="lead">Любое приложение может отправить событие и подписаться на чужие. Темы поддерживают шаблоны: <span class="mono">budget.*</span>, <span class="mono">alarm.*</span>.</p>
+    <div class="grow"></div>
+    <pre><span class="c">// приложение «Будильник»</span>
+Sota.<span class="f">emit</span>(<span class="s">'alarm.ring'</span>, { time: <span class="s">'07:00'</span> });
+
+<span class="c">// приложение «Привычки»</span>
+Sota.<span class="f">on</span>(<span class="s">'alarm.ring'</span>, () =&gt; <span class="k">показатьУтреннийБлок</span>());
+
+<span class="c">// приложение «Цели»</span>
+Sota.<span class="f">emit</span>(<span class="s">'goal.completed'</span>, { name: <span class="s">'Запустить лендинг'</span> });
+
+<span class="c">// приложение «Бюджет»</span>
+Sota.<span class="f">on</span>(<span class="s">'goal.completed'</span>, p =&gt; <span class="k">предложитьНаграду</span>(<span class="s">500</span>));</pre>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="kicker">05 · Демо</div>
+    <h1 class="sm">Четыре приложения, одна цепочка</h1>
+    <p class="lead">Нажатие одной кнопки запускает всю систему. Никто ни о ком не «знает» — только события.</p>
+    <div class="chain">
+      <div class="node"><i>⏰</i> Будильник</div>
+      <span class="arrow">→</span>
+      <div class="node"><i>🔥</i> Привычки</div>
+      <span class="arrow">→</span>
+      <div class="node"><i>🎯</i> Цели</div>
+      <span class="arrow">→</span>
+      <div class="node"><i>💳</i> Бюджет</div>
+    </div>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><h3>alarm.ring</h3><p>Будильник сработал — привычки открывают утренний блок, цели напоминают о главном</p></div>
+      <div class="card"><h3>goal.completed</h3><p>Цель достигнута — бюджет предлагает отложить награду 500 ₽</p></div>
+      <div class="card"><h3>Живой лог</h3><p>Панель «Шина событий»: кто, кому, что и когда отправил. Отладчик и витрина одновременно</p></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="kicker">06 · Продукт</div>
+    <h1 class="sm">Что уже работает</h1>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><h3>Рабочий стол-Нуклоны</h3><p>Окна с перетаскиванием, ресайзом, сворачиванием. Мобильный режим на весь экран</p></div>
+      <div class="card"><h3>Установка приложений</h3><p>Вставить HTML или загрузить файл. Права выдаются явно</p></div>
+      <div class="card"><h3>Шина событий</h3><p>Подписки, история, лог, шаблоны тем</p></div>
+      <div class="card"><h3>Командная палитра</h3><p>⌘K: приложения, действия, темы</p></div>
+      <div class="card"><h3>Уведомления</h3><p>Центр уведомлений и тосты от приложений</p></div>
+      <div class="card"><h3>Экспорт и импорт</h3><p>Весь стол — один файл. Перенос между устройствами</p></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="kicker">07 · Аудитория</div>
+    <h1 class="sm">Кому это нужно</h1>
+    <div class="sp"></div>
+    <div class="cards c5">
+      <div class="card"><div class="n">3–8 млн</div><h3>Вайб-кодеры</h3><p>Собирают личные инструменты и теряют их</p></div>
+      <div class="card"><div class="n">10+ млн</div><h3>Малый бизнес</h3><p>Нужен учёт и запись клиентов без разработчика</p></div>
+      <div class="card"><div class="n">2+ млн</div><h3>Образование</h3><p>Тренажёры и лаборатории за один урок</p></div>
+      <div class="card"><div class="n">1+ млн</div><h3>Команды</h3><p>Внутренние тулзы без спринта</p></div>
+      <div class="card"><div class="n">5+ млн</div><h3>Фрилансеры</h3><p>Личные CRM и калькуляторы ставок</p></div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="kicker">08 · Позиционирование</div>
+    <h1 class="sm">Между ИИ и повседневностью</h1>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><h3>Чат с ИИ</h3><p><b class="muted">Сильно:</b> генерация кода<br><b class="muted">Слабо:</b> нет места, данных и связей</p></div>
+      <div class="card"><h3>Notion / Coda</h3><p><b class="muted">Сильно:</b> структура<br><b class="muted">Слабо:</b> нельзя свой HTML и JS</p></div>
+      <div class="card" style="border-color:rgba(242,160,61,.4);background:rgba(242,160,61,.07)">
+        <h3 style="color:var(--amber2)">НУКЛОН</h3>
+        <p><b class="muted">Сильно:</b> любой код + место + связи + локальность<br><b class="muted">Слабо:</b> молодой продукт</p>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:26px">Не замена IDE и не замена Notion. <b>Слой между «сгенерировал» и «пользуюсь каждый день».</b></p>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="kicker">09 · Бизнес-модель</div>
+    <h1 class="sm">Пять потоков</h1>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><div class="n">490 ₽ / мес</div><h3>НУКЛОН Pro</h3><p>Неограниченно Нуклонов, ИИ-конструктор, синхронизация, версии</p></div>
+      <div class="card"><div class="n">20–30%</div><h3>Маркетплейс</h3><p>Авторы продают готовые приложения, платформа берёт комиссию</p></div>
+      <div class="card"><div class="n">390 ₽ × место</div><h3>НУКЛОН Team</h3><p>Общий стол, приватный каталог, права на события</p></div>
+      <div class="card"><div class="n">от 30 000 ₽ / год</div><h3>НУКЛОН Class</h3><p>Лицензия на школу или вуз: наборы для уроков</p></div>
+      <div class="card"><div class="n">от 1,5 млн ₽ / год</div><h3>White-label</h3><p>Встраивание оболочки в продукты EdTech, банков, телекома</p></div>
+      <div class="card" style="border-color:rgba(61,214,140,.3)">
+        <div class="n" style="color:var(--green)">Логика</div>
+        <h3>Freemium, не триал</h3>
+        <p>Ценность накапливается: чем больше Нуклонов и связей, тем дороже уйти</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="kicker">10 · Экономика</div>
+    <h1 class="sm">Считается уже на бумаге</h1>
+    <div class="sp"></div>
+    <div class="cards c4">
+      <div class="card"><div class="n">CAC</div><div class="big">250 ₽</div><p style="margin-top:8px">контент и рефералы</p></div>
+      <div class="card"><div class="n">Конверсия</div><div class="big">4%</div><p style="margin-top:8px">Free → Pro</p></div>
+      <div class="card"><div class="n">LTV</div><div class="big">6 860 ₽</div><p style="margin-top:8px">14 месяцев × 490 ₽</p></div>
+      <div class="card" style="border-color:rgba(61,214,140,.35)"><div class="n" style="color:var(--green)">LTV / CAC</div><div class="big" style="color:var(--green)">27×</div><p style="margin-top:8px">даже при 1,5% — 11×</p></div>
+    </div>
+    <div class="divider"></div>
+    <div class="row" style="gap:16px">
+      <div class="card" style="flex:1"><h3>Маркетплейс</h3><p>300 авторов × 8 000 ₽ × 25% = <b>600 000 ₽/мес</b> к концу первого года</p></div>
+      <div class="card" style="flex:1"><h3>Team</h3><p>150 аккаунтов по 8 мест → <b>5,6 млн ₽ ARR</b> на втором году</p></div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <div class="kicker">11 · Выход на рынок</div>
+    <h1 class="sm">Файл — это вирус</h1>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><div class="n">0–6 месяцев</div><h3>Артефакт</h3><p>Публичные Нуклоны как контент. Каждая — файл, который пересылают. Каналы: X, Reddit, Habr, Telegram, YouTube</p></div>
+      <div class="card"><div class="n">6–12 месяцев</div><h3>Каталог</h3><p>50 приглашённых авторов, 100% выручки первые 3 месяца, кураторские подборки</p></div>
+      <div class="card"><div class="n">12–24 месяца</div><h3>B2B</h3><p>Кейсы агентств, интеграторы, пилоты в 20 школах, районные лицензии</p></div>
+    </div>
+    <p class="lead" style="margin-top:26px">Главная метрика здоровья: <b>«Нуклонов на пользователя»</b>. Три приложения и одна связь = удержание.</p>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <div class="kicker">12 · Сеть</div>
+    <h1 class="sm">Нуклоны передаются</h1>
+    <div class="sp"></div>
+    <div class="cards c3">
+      <div class="card"><div class="n">Обмен</div><h3>Ссылка или файл</h3><p>Пакет — JSON с кодом и подписью автора. Живёт в адресной строке или в файле, работает офлайн</p></div>
+      <div class="card"><div class="n">Проекты</div><h3>Стол целиком</h3><p>Набор Нуклонов собирается в проект и уезжает одним пакетом. Получатель ставит всё в один клик</p></div>
+      <div class="card"><div class="n">Каталог</div><h3>Пул-реквест</h3><p>catalog.json в репозитории: сейчас шесть готовых Нуклонов, дальше — сообщество и модерация</p></div>
+    </div>
+    <p class="lead" style="margin-top:26px">Сеть без сервера: доставка и хранение ничего не стоят, а каждый поделившийся приносит <b>работающее приложение</b>, а не ссылку на лендинг.</p>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <div class="kicker">13 · Дорожная карта</div>
+    <h1 class="sm">Что дальше</h1>
+    <div class="tl">
+      <div class="it"><b>0–3 месяца — работает и нравится</b><span>Каталог 30 Нуклонов · ИИ-конструктор · синхронизация файлом · мобильная полировка</span></div>
+      <div class="it"><b>3–6 месяцев — есть за что платить</b><span>Pro-подписка · версии приложений · приватные шаблоны · первые 20 авторов</span></div>
+      <div class="it"><b>6–12 месяцев — экосистема</b><span>Публичный SDK · ревью приложений · Team-пространства · 50 платящих команд</span></div>
+      <div class="it"><b>12–24 месяца — платформа</b><span>OEM-контракты · образование · API для внешних разработчиков · 100+ авторов</span></div>
+    </div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide">
+    <div class="end">
+      <div class="kicker">Финал</div>
+      <p class="quote">НУКЛОН — это место, где приложения, написанные ИИ, перестают быть файлами и становятся <span class="grad">системой, которой пользуются каждый день</span>.</p>
+      <div class="row" style="gap:12px;align-items:center">
+        <span class="tag">прототип готов</span>
+        <span class="tag">один файл</span>
+        <span class="tag">работает офлайн</span>
+      </div>
+      <p class="lead" style="margin-top:26px;font-size:16px">Спасибо. Следующий шаг — каталог и первые десять авторов.</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="bar" id="bar"></div>
+<div class="foot">
+  <div class="brandmini">
+    <svg width="16" height="16" viewBox="0 0 100 100"><path d="M50 4 92 28v44L50 96 8 72V28z" fill="#F2A03D"/><path d="M50 32 72 45v20L50 78 28 65V45z" fill="#07080B"/></svg>
+    НУКЛОН
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="hint">← → или пробел</div>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dots = document.getElementById('dots');
+  var bar = document.getElementById('bar');
+  var stage = document.getElementById('stage');
+  var i = 0, n = slides.length;
+
+  slides.forEach(function(_, k){
+    var d = document.createElement('i');
+    d.addEventListener('click', function(e){ e.stopPropagation(); go(k); });
+    dots.appendChild(d);
+  });
+
+  function go(k){
+    i = Math.max(0, Math.min(n - 1, k));
+    slides.forEach(function(s, idx){ s.classList.toggle('on', idx === i); });
+    Array.prototype.forEach.call(dots.children, function(d, idx){ d.classList.toggle('on', idx === i); });
+    bar.style.width = ((i + 1) / n * 100) + '%';
+    try{ history.replaceState(null, '', '#s' + (i + 1)); }catch(e){}
+  }
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter'){ e.preventDefault(); go(i + 1); }
+    if(e.key === 'ArrowLeft'  || e.key === 'PageUp'){ e.preventDefault(); go(i - 1); }
+    if(e.key === 'Home'){ go(0); }
+    if(e.key === 'End'){ go(n - 1); }
+  });
+
+  document.addEventListener('click', function(e){
+    if(e.target.closest('.dots')) return;
+    go(i + (e.clientX > window.innerWidth * 0.35 ? 1 : -1));
+  });
+
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if(Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    x0 = null;
+  }, {passive:true});
+
+  window.addEventListener('resize', fit);
+
+  var start = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+  fit();
+  go(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
