@@ -117,6 +117,9 @@ PORT=8080 DB_FILE=/tmp/db.json node server/server.js
 
 ## Свой сервер на Railway
 
+**Живой сервер:** https://sota-production-a0cd0e6b.up.railway.app
+— НУКЛОН на `/`, Плеяда на `/hub.html`, отзывы на `/hub.html#feedback`.
+
 Один процесс отдаёт и сайт, и API: `node server/server.js` раздаёт файлы из корня
 репозитория и отвечает на `/api/*`. Поэтому на Railway не нужны два сервиса.
 
@@ -130,12 +133,19 @@ PORT=8080 DB_FILE=/tmp/db.json node server/server.js
 5. Открыть этот адрес: НУКЛОН на `/`, Плеяда на `/hub.html`, отзывы на `/hub.html#feedback`.
    На этом же домене API отвечает сам собой — `nuklon.api` заполнять не нужно.
 
-Если нужно связать GitHub Pages (`r1aven15.github.io/sota`) с сервером, достаточно
-один раз открыть ссылку с параметром — он сохранится в браузере устройства:
+GitHub Pages (`r1aven15.github.io/sota`) и APK уже ходят на живой сервер: адрес
+вшит в `index.html` и `hub.html` как `API_DEFAULT`, а на самом Railway запросы идут
+на свой же домен. Другой сервер задаётся параметром — он сохранится в браузере:
 
 ```
 https://r1aven15.github.io/sota/hub.html?api=https://sota-production-xxxx.up.railway.app
 ```
+
+### Переезд и бэкап
+
+- `GET /api/backup?key=<BACKUP_KEY>` — скачать слепок базы (токены вырезаны).
+- `POST /api/restore?key=<BACKUP_KEY>` с этим файлом в теле — залить слепок на новый
+  сервер. Так перенесли данные из песочницы на Railway.
 
 ## Куда деваются данные
 
