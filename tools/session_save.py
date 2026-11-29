@@ -68,6 +68,11 @@ def api_get(path: str, key: str):
         return json.load(r)
 
 
+def api_list(path: str, key: str) -> list[dict]:
+    d = api_get(path, key)
+    return d.get("items", []) if isinstance(d, dict) else d
+
+
 def newest_local() -> Path | None:
     dirs = [p for p in conv_root().iterdir() if (p / "meta.json").exists()] if conv_root().exists() else []
     return max(dirs, key=lambda p: (p / "meta.json").stat().st_mtime) if dirs else None
@@ -256,8 +261,13 @@ def index_entries(wt: Path) -> list[dict]:
     return out
 
 
-def write_session(wt: Path, conv_id: str, meta: dict, events: list[dict], repo: Path) -> str:
+MARKERS = ("r1aven15/sota", "нуклон", "nuklon", "super3dtank")
+
+
+def write_session(wt: Path, conv_id: str, meta: dict, events: list[dict], repo: Path, require_marker: bool = False) -> str | None:
     text, turns = render(events, meta)
+    if require_marker and not any(m in text.lower() for m in MARKERS):
+        return None
     created = (meta.get("created_at") or dt.datetime.now().isoformat())[:10]
     name = f"{created}_{conv_id[:8]}.md"
     (wt / "sessions").mkdir(exist_ok=True)
@@ -300,11 +310,21 @@ def main():
     ap.add_argument("--id")
     ap.add_argument("--recent", type=int)
     ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--list", nargs="?", type=int, const=25, help="показать последние сессии аккаунта")
     ap.add_argument("--no-push", action="store_true")
     args = ap.parse_args()
 
     repo = repo_root()
     key = api_key()
+
+    if args.list:
+        if not key:
+            print("нужен OPENHANDS_API_KEY")
+            return 1
+        for it in api_list(f"/app-conversations/search?limit={args.list}", key):
+            ws = (it.get("tags") or {}).get("archiveworkspacepath") or "-"
+            print(f"{it['id']}  {(it.get('updated_at') or '')[:16]}  {ws:18}  {(it.get('title') or '')[:60]}")
+        return 0
     wt = worktree(repo)
     saved = []
     try:
@@ -314,7 +334,7 @@ def main():
                 print("нет OPENHANDS_API_KEY — облачный бэкап пропущен")
                 return 0
             since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
-            for it in api_get(f"/app-conversations/search?limit={args.recent}", key):
+            for it in api_list(f"/app-conversations/search?limit={args.recent}", key):
                 if (it.get("tags") or {}).get("archiveworkspacepath") != WORKSPACE_TAG:
                     continue
                 upd = it.get("updated_at") or ""
@@ -351,7 +371,12 @@ def main():
             if not events:
                 print(f"! {cid}: пустая история")
                 continue
-            name = write_session(wt, cid, meta, events, repo)
+            name = write_session(wt, cid, meta, events, repo, require_marker=bool(args.recent))
+            if name is None:
+                state[cid] = meta.get("updated_at")
+                save_state(wt, state)
+                print(f"- {cid} не про этот проект, пропуск")
+                continue
             saved.append((cid, name))
             print(f"+ {cid} → sessions/{name}")
             if tmp:

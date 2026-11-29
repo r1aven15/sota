@@ -32,6 +32,7 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 - `./tools/session-save.sh` — сохранить историю текущей сессии в ветку `agent-sessions`.
   Запускать в конце сессии и перед долгим перерывом; `--id <conversation>` — для старой сессии.
 - `./tools/session-restore.sh` — прочитать HANDOFF и список сессий.
+- `./tools/session-save.sh --list` — последние сессии аккаунта (id, дата, проект).
 - Ветка `agent-sessions` не деплоится на Pages: там расшифровки переписки.
 
 ## Документы
