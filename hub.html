@@ -206,6 +206,42 @@ button{font-family:inherit;font-size:inherit}
   box-shadow:0 20px 50px -20px #000;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .toast.show{transform:translate(-50%,0)}
 .footer{padding:0 clamp(16px,4vw,44px) 40px;color:var(--dim);font-size:11.5px;line-height:1.7}
+/* ---------- живой сервер и чат ---------- */
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--mint);
+  border:1px solid rgba(110,231,183,.3);padding:5px 10px;border-radius:999px;background:rgba(110,231,183,.07);white-space:nowrap}
+.live.off{color:var(--dim);border-color:var(--line);background:transparent}
+.live i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.fab{position:fixed;right:22px;bottom:22px;z-index:45;display:flex;align-items:center;gap:9px;
+  padding:12px 18px;border-radius:999px;border:1px solid rgba(255,179,71,.35);cursor:pointer;font:inherit;
+  background:linear-gradient(145deg,#ffb347,#ff7a2d);color:#1a1206;font-weight:600;font-size:14px;
+  box-shadow:0 18px 40px -18px rgba(255,138,61,.85)}
+.fab:hover{filter:brightness(1.06)}
+.fab .un{min-width:18px;height:18px;border-radius:9px;background:#1a1206;color:#ffd9a3;font-size:11px;display:none;place-items:center;padding:0 5px}
+.fab .un.on{display:grid}
+.dock{position:fixed;right:0;bottom:0;top:0;width:min(400px,100%);z-index:65;display:flex;flex-direction:column;
+  background:#0d0b17;border-left:1px solid var(--line2);transform:translateX(102%);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:-40px 0 80px -60px #000}
+.dock.show{transform:none}
+.dock header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dock header b{font-family:var(--display);font-size:14px}
+.dock header .x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--paper);cursor:pointer}
+.rooms{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rooms button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:12.5px;font-family:inherit}
+.rooms button.on{background:var(--paper);color:#14101f;border-color:var(--paper);font-weight:600}
+.msgs{flex:1;min-height:0;overflow-y:auto;padding:14px}
+.msg{max-width:86%;width:fit-content;padding:9px 12px;margin-bottom:10px;border-radius:14px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere}
+.msg .nm{font-size:10.5px;color:var(--amber);margin-bottom:3px}
+.msg.mine{margin-left:auto;background:rgba(255,179,71,.14);border-color:rgba(255,179,71,.3)}
+.msg.mine .nm{color:var(--mint)}
+.msg.sys{margin:0 auto 10px;background:transparent;border:0;color:var(--dim);font-size:11.5px;text-align:center}
+.tm{font-size:10px;color:var(--dim);margin-left:6px;font-weight:400}
+.cin{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#0b0914}
+.cin input{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--paper);font:inherit;outline:none}
+.cin input:focus{border-color:var(--line2)}
+.dock .hintline{padding:0 14px 10px;font-size:10.5px;color:var(--dim);line-height:1.5}
+
 </style>
 </head>
 <body>
@@ -217,6 +253,7 @@ button{font-family:inherit;font-size:inherit}
     <input id="q" type="text" placeholder="Найти: вода, таймер, бюджет, дыхание…" autocomplete="off">
   </div>
   <nav>
+    <span class="live off" id="live"><i></i><span id="liveTxt">демо</span></span>
     <button class="tbtn" id="rulesBtn">Правила</button>
     <button class="tbtn primary" id="pubBtn">＋ Опубликовать</button>
     <button class="me" id="meBtn" title="Профиль">С</button>
@@ -274,6 +311,17 @@ button{font-family:inherit;font-size:inherit}
   <div class="ph"><span class="badge" style="position:static" id="pBadge">бесплатно</span>
     <button class="x" id="panelX" aria-label="Закрыть">✕</button></div>
   <div class="pb" id="panelBody"></div>
+</aside>
+
+<button class="fab" id="fab">Чат <span class="un" id="un">0</span></button>
+
+<aside class="dock" id="dock" aria-label="Чат">
+  <header><b>Чат Плеяды</b><span class="live off" id="chatState" style="font-size:10px"><i></i>общий</span>
+    <button class="x" id="dockX" aria-label="Закрыть">✕</button></header>
+  <div class="rooms"><button class="on" data-room="lobby">Фойе</button><button data-room="help">Помогите</button></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="hintline" id="chatHint">Без ссылок и грубостей. Имя видно всем — почта не нужна.</div>
+  <form class="cin" id="cin"><input id="ctext" maxlength="400" placeholder="Написать в Фойе…" autocomplete="off"><button class="btn p" type="submit">→</button></form>
 </aside>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -465,7 +513,7 @@ button{font-family:inherit;font-size:inherit}
       + '<p class="desc">' + esc(a.desc) + '</p>'
       + '<div class="tagline">' + a.tags.map(t=>'<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
       + '<div class="foot"><span>★ ' + a.likes + '</span><span>' + a.remixes + ' ремиксов</span>'
-      + '<span>' + a.comments.length + ' комм.</span><span class="sp">открыть →</span></div>'
+      + '<span>' + cnt(a) + ' комм.</span><span class="sp">открыть →</span></div>'
       + '</article>';
   }
 
@@ -508,9 +556,43 @@ button{font-family:inherit;font-size:inherit}
   $('#q').addEventListener('input', e => { query = e.target.value; render(); });
 
   /* ---------- панель приложения ---------- */
+  const cnt = a => a.remote ? (a.cCount || 0) : a.comments.length;
+  let panelApp = null, panelDraw = null;
+
+  async function loadComments(a){
+    try {
+      const r = await api('/api/apps/' + a.id + '/comments');
+      a.comments = r.comments.map(c => ({ n: c.name, t: c.text }));
+      a.cCount = r.count;
+      if (panelApp === a && panelDraw) panelDraw();
+      render();
+    } catch (e) { /* тихо: покажем то, что есть */ }
+  }
+
+  async function sendComment(a){
+    const input = document.getElementById('ci');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!a.remote){
+      a.comments.push({ n: ME ? ME.name : 'Ты', t: text });
+      input.value = '';
+      if (panelDraw) panelDraw();
+      return;
+    }
+    withMe(async () => {
+      try {
+        await api('/api/apps/' + a.id + '/comments', { method: 'POST', body: JSON.stringify({ text }) });
+        input.value = '';
+        await loadComments(a);
+      } catch (e) { toast(e.message); }
+    });
+  }
+
   function openPanel(id){
     const a = APPS.find(x => x.id === id);
     if (!a) return;
+    closeChat();
+    panelApp = a;
     panelBody.innerHTML =
       '<h2>' + esc(a.name) + '</h2>'
       + '<p class="by">' + esc(a.author) + ' · бесплатно · можно менять, если указать автора</p>'
@@ -518,16 +600,17 @@ button{font-family:inherit;font-size:inherit}
       + '<span style="margin-left:auto">живое превью</span></div><div id="pv"></div></div>'
       + '<div class="actions">'
       + '<button class="btn p" id="dl">Забрать в НУКЛОН</button>'
-      + '<button class="btn" id="remix">Переделать под себя</button>'
+      + '<button class="btn" id="like">★ <span id="lc">' + a.likes + '</span></button>'
+      + '<button class="btn" id="remix">Переделать</button>'
       + '<button class="btn ghost" id="rep">Пожаловаться</button>'
       + '</div>'
       + '<p style="color:#cfc8dd;font-size:13.5px;margin:0 0 4px">' + esc(a.desc) + '</p>'
       + '<div class="sec">Промпт, которым это сделано</div>'
       + '<div class="prompt"><header><span>промпт автора</span><button class="copy" id="cp">Скопировать</button></header>'
-      + '<pre>' + esc(a.prompt) + '</pre></div>'
-      + '<div class="sec">Комментарии · ' + a.comments.length + '</div>'
+      + '<pre>' + esc(a.prompt || 'Автор не оставил промпт — попроси в комментариях.') + '</pre></div>'
+      + '<div class="sec" id="csec">Комментарии · ' + cnt(a) + '</div>'
       + '<div id="cms"></div>'
-      + '<div class="cbox"><input id="ci" placeholder="Написать автору…"><button class="btn" id="cb">Отправить</button></div>';
+      + '<div class="cbox"><input id="ci" maxlength="400" placeholder="Написать автору…"><button class="btn" id="cb">Отправить</button></div>';
 
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts');
@@ -538,12 +621,14 @@ button{font-family:inherit;font-size:inherit}
     const drawComments = () => {
       const box = document.getElementById('cms');
       box.innerHTML = a.comments.length
-        ? a.comments.map(c => '<div class="comment"><div class="av">' + esc(c.n.charAt(0).toUpperCase()) + '</div>'
+        ? a.comments.map(c => '<div class="comment"><div class="av">' + esc(String(c.n).charAt(0).toUpperCase()) + '</div>'
             + '<div><div class="nm">' + esc(c.n) + '</div><div class="tx">' + esc(c.t) + '</div></div></div>').join('')
         : '<p style="color:var(--dim);font-size:13px">Пока тихо. Будь первым.</p>';
-      document.querySelectorAll('.sec')[1].textContent = 'Комментарии · ' + a.comments.length;
+      document.getElementById('csec').textContent = 'Комментарии · ' + cnt(a);
     };
+    panelDraw = drawComments;
     drawComments();
+    if (a.remote) loadComments(a);
 
     document.getElementById('dl').onclick = () => {
       const blob = new Blob([a.html], { type: 'text/html;charset=utf-8' });
@@ -555,19 +640,45 @@ button{font-family:inherit;font-size:inherit}
       toast('Файл скачан. В НУКЛОНе: ＋ → Из файла');
     };
 
-    document.getElementById('remix').onclick = () => {
-      const text = a.prompt;
+    document.getElementById('like').onclick = () => {
+      if (!a.remote){
+        a.likes += 1;
+        document.getElementById('lc').textContent = a.likes;
+        return;
+      }
+      withMe(async () => {
+        try {
+          const r = await api('/api/apps/' + a.id + '/like', { method: 'POST' });
+          a.likes = r.likes;
+          document.getElementById('lc').textContent = a.likes;
+          toast(r.liked ? 'Добавили в избранное' : 'Убрали из избранного');
+          render();
+        } catch (e) { toast(e.message); }
+      });
+    };
+
+    document.getElementById('remix').onclick = async () => {
+      const text = a.prompt || '';
+      if (!text) return toast('Автор не оставил промпт — спроси в комментариях');
+      let copied = false;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          () => toast('Промпт скопирован — вставь в ИИ и меняй под себя'),
-          () => toast('Не удалось скопировать')
-        );
-      } else toast('Скопируй промпт вручную из блока ниже');
+        try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
+      }
+      if (SERVER) {
+        try {
+          const r = await api('/api/apps/' + a.id + '/remix', { method: 'POST' });
+          a.remixes = r.remixes;
+          render();
+          return toast('Промпт скопирован. Ремиксов у приложения: ' + r.remixes);
+        } catch (e) {}
+      }
+      toast(copied ? 'Промпт скопирован — вставь в ИИ и меняй под себя'
+                   : 'Скопируй промпт вручную из блока ниже');
     };
 
     document.getElementById('cp').onclick = e => {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(a.prompt).then(() => {
+        navigator.clipboard.writeText(a.prompt || '').then(() => {
           e.target.textContent = 'Скопировано';
           setTimeout(() => { e.target.textContent = 'Скопировать'; }, 1600);
         });
@@ -575,16 +686,10 @@ button{font-family:inherit;font-size:inherit}
     };
 
     document.getElementById('rep').onclick = () => toast('Жалоба ушла на проверку. Обычно отвечаем за сутки');
-
-    document.getElementById('cb').onclick = () => {
-      const input = document.getElementById('ci');
-      const t = input.value.trim();
-      if (!t) return;
-      a.comments.push({ n: 'Ты', t });
-      input.value = '';
-      drawComments();
-      render();
-    };
+    document.getElementById('cb').onclick = () => sendComment(a);
+    document.getElementById('ci').addEventListener('keydown', e => {
+      if (e.key === 'Enter'){ e.preventDefault(); sendComment(a); }
+    });
 
     scrim.classList.add('show');
     panel.classList.add('show');
@@ -619,35 +724,51 @@ button{font-family:inherit;font-size:inherit}
     $('#ok').onclick = closeModal;
   }
 
+  const SHOWCASE = [
+    { name: 'Журнал записи для салона', price: '1 490 ₽', who: 'проверено · Pro', desc: 'Мастера, слоты, напоминания клиентам. Настройка под свои услуги.', tags: ['бизнес', 'запись'] },
+    { name: 'Смена и остатки для кофейни', price: '990 ₽', who: 'проверено · Pro', desc: 'Кто открыл смену, что списали, сколько осталось. Отчёт за день.', tags: ['бизнес', 'склад'] },
+    { name: 'Учёт оплат для репетитора', price: '790 ₽', who: 'проверено · Pro', desc: 'Ученики, занятия, долги, напоминания об оплате.', tags: ['учёба', 'деньги'] },
+    { name: 'Шаблон «трекер привычек»', price: '390 ₽', who: 'шаблон · Pro', desc: 'Основа для своих трекеров: меняешь привычку и цвета.', tags: ['шаблон'] }
+  ];
+
   function openMarket(){
     openModal(
-      '<h2>Маркетплейс</h2>'
-      + '<p>Отдельный контур: здесь приложения продают, а не дарят. Он намеренно закрыт — чтобы Плеяда оставалась местом, где делятся.</p>'
-      + '<div class="lockpanel"><h3>Что нужно, чтобы продавать</h3>'
-      + '<ul><li>Лицензия и права: кто автор, что можно покупателю</li>'
-      + '<li>Проверка кода перед продажей — глазами человека</li>'
-      + '<li>Выплаты, чеки и налоги — без этого нельзя</li>'
-      + '<li>Обновления и поддержка: покупатель ждёт, что приложение не умрёт</li></ul></div>'
-      + '<p style="margin-top:14px">Приложений по подписке пока нет. Если хочешь продавать — оставь заявку, позовём в закрытый тест.</p>'
-      + '<div class="acts"><button class="btn ghost" id="no">Позже</button><button class="btn p" id="wl">Оставить заявку</button></div>'
+      '<h2>Витрина</h2>'
+      + '<p>Отдельный контур: здесь приложения <b>продают</b>. Он закрыт — потому что продажа требует проверки кода, лицензии, выплат и поддержки. Плеяда остаётся местом, где делятся.</p>'
+      + '<div style="display:grid;gap:10px;margin:14px 0">'
+      + SHOWCASE.map(x => '<div class="card" style="cursor:default;padding:14px">'
+          + '<div class="topRow"><div class="ic" style="font-size:14px;font-weight:700">₽</div>'
+          + '<div><h3>' + esc(x.name) + '</h3><div class="who">' + esc(x.who) + '</div></div>'
+          + '<span class="badge" style="position:static;margin-left:auto">' + esc(x.price) + '</span></div>'
+          + '<p class="desc" style="margin-top:8px">' + esc(x.desc) + '</p></div>').join('')
+      + '</div>'
+      + '<div class="lockpanel"><h3>Что должно быть готово</h3>'
+      + '<ul><li>Лицензия и права: что покупатель может делать с кодом</li>'
+      + '<li>Проверка кода человеком перед продажей</li>'
+      + '<li>Выплаты, чеки и налоги</li>'
+      + '<li>Обновления и поддержка — покупатель ждёт, что приложение не умрёт</li></ul></div>'
+      + '<div class="acts"><button class="btn ghost" id="no">Позже</button><button class="btn p" id="wl">Хочу продавать</button></div>'
     );
-    $('#no').onclick = closeModal;
-    $('#wl').onclick = () => { closeModal(); toast('Заявка записана. Позовём в закрытый тест'); };
+    document.getElementById('no').onclick = closeModal;
+    document.getElementById('wl').onclick = () => { closeModal(); toast('Заявка записана. Позовём в закрытый тест'); };
   }
 
   function openProfile(){
     const pro = isPro();
+    const name = ME ? ME.name : 'Гость';
     openModal(
-      '<h2>Ты</h2>'
-      + '<p>Соне 9, она собрала 3 приложения и 12 ремиксов.</p>'
+      '<h2>' + esc(name) + '</h2>'
+      + '<p>' + (ME ? 'Ты в Плеяде. Приложения, лайки и комментарии подписаны этим именем.' : 'Пока ты просто смотришь. Представься — и сможешь писать и публиковать.') + '</p>'
       + '<div class="rule"><span class="n">' + (pro ? 'PRO' : 'FREE') + '</span><div><b>'
       + (pro ? 'Pro включён (демо)' : 'Бесплатная версия')
       + '</b><span>' + (pro ? 'Публикация и экспорт открыты' : 'Создание и использование — без ограничений') + '</span></div></div>'
-      + '<div class="acts"><button class="btn ghost" id="pm">' + (pro ? 'Выключить демо' : 'Что даёт Pro') + '</button>'
-      + '<button class="btn" id="ok">Закрыть</button></div>'
+      + '<div class="acts"><button class="btn ghost" id="pn">' + (ME ? 'Сменить имя' : 'Представиться') + '</button>'
+      + '<button class="btn" id="pm">' + (pro ? 'Выключить демо' : 'Что даёт Pro') + '</button>'
+      + '<button class="btn p" id="ok">Закрыть</button></div>'
     );
-    $('#ok').onclick = closeModal;
-    $('#pm').onclick = () => { closeModal(); openPaywall(null); };
+    document.getElementById('ok').onclick = closeModal;
+    document.getElementById('pm').onclick = () => { closeModal(); openPaywall(null); };
+    document.getElementById('pn').onclick = () => { closeModal(); openJoin(null); };
   }
 
   /* ---------- пейвол ---------- */
@@ -700,11 +821,27 @@ button{font-family:inherit;font-size:inherit}
       if (!$('#c1').checked || !$('#c2').checked || !$('#c3').checked) return toast('Отметь все три пункта');
       const tags = $('#fTags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
       const push = () => {
-        APPS.unshift({ id: 'mine' + Date.now(), name, icon: '<svg viewBox="0 0 24 24" style="color:#ffb347"><path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/></svg>', author: 'Ты', tags: tags.length ? tags : ['new'],
-          desc: desc || 'Без описания', prompt: 'Промпт не указан', likes: 0, remixes: 0, comments: [], html });
-        saveMine();
-        closeModal(); render(); toast('Опубликовано. Проверка займёт до часа');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        withMe(async () => {
+          try {
+            if (SERVER) {
+              await api('/api/apps', { method: 'POST', body: JSON.stringify({
+                name, desc, tags, html,
+                icon: '<svg viewBox="0 0 24 24" style="color:#ffb347"><path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/></svg>'
+              }) });
+              await syncApps();
+            } else {
+              APPS.unshift({ id: 'mine' + Date.now(), name,
+                icon: '<svg viewBox="0 0 24 24" style="color:#ffb347"><path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/></svg>',
+                author: (ME && ME.name) || 'Ты', tags: tags.length ? tags : ['new'],
+                desc: desc || 'Без описания', prompt: '', likes: 0, remixes: 0, comments: [], html });
+              saveMine();
+              render();
+            }
+            closeModal();
+            toast('Опубликовано. Проверка займёт до часа');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } catch (e) { toast(e.message); }
+        });
       };
       if (!isPro()) { closeModal(); openPaywall(push); return; }
       push();
@@ -721,9 +858,247 @@ button{font-family:inherit;font-size:inherit}
     else closePanel();
   });
 
-  if (location.hash === '#publish') setTimeout(openPublish, 300);
+  /* ---------- сервер ---------- */
+  const API = (localStorage.getItem('nuklon.api') || '').replace(/\/$/, '');
+  const ME_KEY = 'nuklon.me';
+  let SERVER = false;
+  let ME = null;
+  try { ME = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { ME = null; }
 
-  render();
+  async function api(pathname, opts){
+    opts = opts || {};
+    const headers = Object.assign({ 'content-type': 'application/json' }, opts.headers || {});
+    if (ME && ME.token) headers['x-token'] = ME.token;
+    const res = await fetch(API + pathname, Object.assign({}, opts, { headers }));
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(data.error || ('Ошибка ' + res.status));
+    return data;
+  }
+
+  function setLive(online){
+    const el = document.getElementById('live'), txt = document.getElementById('liveTxt');
+    if (!el) return;
+    if (!SERVER){ el.className = 'live off'; txt.textContent = 'демо без сервера'; return; }
+    el.className = 'live';
+    txt.textContent = online ? ('живой · ' + online + ' онлайн') : 'живой';
+    const cs = document.getElementById('chatState');
+    if (cs){ cs.className = 'live'; cs.innerHTML = '<i></i>на связи'; }
+  }
+
+  function withMe(after){
+    if (ME && ME.token) return after();
+    openJoin(after);
+  }
+
+  function openJoin(after){
+    openModal(
+      '<h2>Как тебя зовут?</h2>'
+      + '<p>Имя видно в комментариях и чате. Ни почты, ни пароля, ни телефона.</p>'
+      + '<label>Имя</label><input type="text" id="jn" maxlength="24" placeholder="Соня">'
+      + '<p style="font-size:11.5px;color:var(--dim);margin-top:10px">Имя можно поменять: нажми на кружок справа сверху.</p>'
+      + '<div class="acts"><button class="btn ghost" id="jc">Позже</button><button class="btn p" id="jo">Войти</button></div>'
+    );
+    const input = document.getElementById('jn');
+    setTimeout(() => input.focus(), 50);
+    document.getElementById('jc').onclick = closeModal;
+    const go = async () => {
+      const name = input.value.trim();
+      if (name.length < 2) return toast('Хотя бы две буквы');
+      try {
+        const r = await api('/api/join', { method: 'POST', body: JSON.stringify({ name }) });
+        ME = { token: r.token, name: r.name };
+        try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch (e) {}
+        closeModal();
+        toast('Ты в Плеяде, ' + ME.name);
+        document.getElementById('meBtn').textContent = ME.name.charAt(0).toUpperCase();
+        if (after) after();
+      } catch (e) { toast(e.message); }
+    };
+    document.getElementById('jo').onclick = go;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
+  }
+
+  const norm = a => ({
+    id: a.id, name: a.name, icon: a.icon || '', author: a.author,
+    tags: a.tags || [], desc: a.desc || '', prompt: a.prompt || '',
+    likes: a.likes || 0, remixes: a.remixes || 0, comments: [], cCount: a.comments || 0,
+    liked: !!a.liked, html: a.html, remote: true
+  });
+
+  async function syncApps(){
+    let r = await api('/api/apps');
+    if (!r.apps.length){
+      await api('/api/seed', { method: 'POST', body: JSON.stringify({ apps: APPS.map(a => ({
+        name: a.name, icon: a.icon, author: a.author, tags: a.tags,
+        desc: a.desc, prompt: a.prompt, html: a.html, likes: a.likes, remixes: a.remixes,
+        comments: a.comments
+      })) }) });
+      r = await api('/api/apps');
+    }
+    APPS.length = 0;
+    r.apps.forEach(a => APPS.push(norm(a)));
+    render();
+  }
+
+  /* ---------- чат ---------- */
+  let chatRoom = 'lobby', chatOpen = false, unread = 0, es = null;
+  const seen = new Set();
+
+  function badge(){
+    const un = document.getElementById('un');
+    if (!un) return;
+    un.textContent = unread > 9 ? '9+' : String(unread);
+    un.classList.toggle('on', unread > 0);
+  }
+
+  const chatTime = at => {
+    try { return new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return ''; }
+  };
+
+  const rendered = new Set();
+
+  function addMsg(m, mine){
+    const box = document.getElementById('msgs');
+    if (!box) return;
+    if (m.id){ if (rendered.has(m.id)) return; rendered.add(m.id); }
+    const el = document.createElement('div');
+    el.className = 'msg' + (mine ? ' mine' : '');
+    el.innerHTML = '<div class="nm">' + esc(mine ? 'ты' : (m.name || 'кто-то'))
+      + '<span class="tm">' + chatTime(m.at || Date.now()) + '</span></div>' + esc(m.text);
+    box.appendChild(el);
+  }
+
+  function scrollEnd(){
+    const box = document.getElementById('msgs');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  async function loadChat(){
+    const box = document.getElementById('msgs');
+    rendered.clear();
+    box.innerHTML = '<div class="msg sys">Загружаем сообщения…</div>';
+    try {
+      const r = await api('/api/chat/' + chatRoom);
+      box.innerHTML = '';
+      if (!r.messages.length) box.innerHTML = '<div class="msg sys">Здесь пока пусто. Напиши первым.</div>';
+      r.messages.forEach(m => { seen.add(m.id); addMsg(m, ME && m.name === ME.name); });
+      scrollEnd();
+    } catch (e) {
+      box.innerHTML = '<div class="msg sys">Сервер не отвечает</div>';
+    }
+  }
+
+  async function openChat(){
+    closePanel();
+    document.getElementById('dock').classList.add('show');
+    chatOpen = true;
+    unread = 0;
+    badge();
+    const inp = document.querySelector('.cin input');
+    if (!SERVER){
+      const box = document.getElementById('msgs');
+      box.innerHTML = '<div class="msg sys">Чат живёт на сервере. Пока сервер не поднят — писать нельзя, но приложения и панель работают.</div>';
+      if (inp) inp.disabled = true;
+      return toast('Чат включится вместе с сервером');
+    }
+    if (inp) inp.disabled = false;
+    await loadChat();
+    ensureStream();
+  }
+
+  function closeChat(){
+    document.getElementById('dock').classList.remove('show');
+    chatOpen = false;
+  }
+
+  async function sendChat(){
+    const input = document.getElementById('ctext');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!SERVER){
+      addMsg({ name: ME ? ME.name : 'Ты', text, at: Date.now() }, true);
+      scrollEnd();
+      input.value = '';
+      return;
+    }
+    withMe(async () => {
+      try {
+        const r = await api('/api/chat/' + chatRoom, { method: 'POST', body: JSON.stringify({ text }) });
+        input.value = '';
+        seen.add(r.message.id);
+        addMsg(r.message, true);
+        scrollEnd();
+      } catch (e) { toast(e.message); }
+    });
+  }
+
+  function ensureStream(){
+    if (es || !SERVER) return;
+    es = new EventSource(API + '/api/chat/stream');
+    es.onmessage = ev => {
+      let d;
+      try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.type === 'chat'){
+        const m = d.message;
+        if (seen.has(m.id)) return;
+        seen.add(m.id);
+        if (m.room === chatRoom){
+          if (chatOpen){ addMsg(m, ME && m.name === ME.name); scrollEnd(); }
+          else { unread += 1; badge(); }
+        } else if (!chatOpen && m.name !== (ME && ME.name)) {
+          unread += 1; badge();
+        }
+      } else if (d.type === 'comment' && panelApp && panelApp.id === d.app){
+        if (panelDraw) loadComments(panelApp);
+      }
+    };
+  }
+
+  function bindChat(){
+    document.getElementById('fab').onclick = openChat;
+    document.getElementById('dockX').onclick = closeChat;
+    document.querySelectorAll('.rooms button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.rooms button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        chatRoom = b.dataset.room;
+        document.getElementById('ctext').placeholder = 'Написать в ' + (chatRoom === 'lobby' ? 'Фойе…' : 'Помогите…');
+        loadChat();
+      };
+    });
+    document.getElementById('cin').onsubmit = e => { e.preventDefault(); sendChat(); };
+    document.getElementById('meBtn').onclick = () => { ME ? openProfile() : openJoin(null); };
+    if (ME) document.getElementById('meBtn').textContent = ME.name.charAt(0).toUpperCase();
+  }
+
+  /* ---------- запуск ---------- */
+  async function boot(){
+    render();
+    bindChat();
+    try {
+      const h = await api('/api/health');
+      if (!h || !h.ok) throw new Error('нет сервера');
+      SERVER = true;
+      if (ME && ME.token){
+        try { await api('/api/me'); } catch (e) { ME = null; localStorage.removeItem(ME_KEY); }
+      }
+      await syncApps();
+      setLive(h.online || 0);
+      ensureStream();
+      setInterval(async () => {
+        try { const r = await api('/api/presence'); setLive(r.online || 0); } catch (e) {}
+      }, 20000);
+      if (location.hash === '#publish') setTimeout(openPublish, 300);
+      if (location.hash === '#chat') setTimeout(openChat, 400);
+    } catch (e) {
+      SERVER = false;
+      setLive(0);
+    }
+  }
+
+  boot();
 })();
 </script>
 </body>
