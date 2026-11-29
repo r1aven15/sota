@@ -1,4 +1,4 @@
-const VERSION = 'nuklon-v2';
+const VERSION = 'nuklon-v3';
 const SHELL = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
