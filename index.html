@@ -2831,7 +2831,11 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     const apiParam = new URLSearchParams(location.search).get('api');
     if (apiParam) localStorage.setItem('nuklon.api', apiParam.replace(/\/$/, ''));
   } catch(e){}
-  const apiBase = ()=>{ try { return localStorage.getItem('nuklon.api') || ''; } catch(e){ return ''; } };
+  const API_DEFAULT = 'https://sota-production-a0cd0e6b.up.railway.app';
+  const apiBase = ()=>{
+    try { const saved = localStorage.getItem('nuklon.api'); if (saved !== null) return saved; } catch(e){}
+    return /(^|\\.)(localhost|railway\\.app|all-hands\\.dev)$/.test(location.hostname) ? '' : API_DEFAULT;
+  };
   const meNow = ()=>{
     try { const m = JSON.parse(localStorage.getItem(PLEYADA_ME) || 'null'); return m && m.token ? m : null; }
     catch(e){ return null; }

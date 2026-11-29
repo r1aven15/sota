@@ -915,7 +915,12 @@ button{font-family:inherit;font-size:inherit}
     const apiParam = new URLSearchParams(location.search).get('api');
     if (apiParam) localStorage.setItem('nuklon.api', apiParam.replace(/\/$/, ''));
   } catch (e) {}
-  const API = (localStorage.getItem('nuklon.api') || '').replace(/\/$/, '');
+  const API_DEFAULT = 'https://sota-production-a0cd0e6b.up.railway.app';
+  const API = (() => {
+    const saved = localStorage.getItem('nuklon.api');
+    if (saved !== null) return saved.replace(/\/$/, '');
+    return /(^|\\.)(localhost|railway\\.app|all-hands\\.dev)$/.test(location.hostname) ? '' : API_DEFAULT;
+  })();
   const ME_KEY = 'nuklon.me';
   let SERVER = false;
   let ME = null;

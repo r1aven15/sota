@@ -207,6 +207,30 @@ async function api(req, res, url) {
 
   if (p === '/api/presence') return json(res, 200, { online: online() });
 
+  /* Загрузить слепок обратно (переезд на новый сервер). Тот же ключ, что у выгрузки. */
+  if (p === '/api/restore' && m === 'POST') {
+    if (!BACKUP_KEY) return json(res, 503, { error: 'Ключ не задан' });
+    if (url.searchParams.get('key') !== BACKUP_KEY) return json(res, 403, { error: 'Нужен ключ' });
+    const body = await readBody(req);
+    const apps = Array.isArray(body.apps) ? body.apps : [];
+    const chat = body.chat && typeof body.chat === 'object' ? body.chat : {};
+    const feedback = Array.isArray(body.feedback) ? body.feedback : [];
+    db.apps = apps.map(a => ({
+      id: String(a.id || newId()), name: String(a.name || 'Приложение').slice(0, 60),
+      author: String(a.author || 'Аноним').slice(0, 40), icon: String(a.icon || '🧩').slice(0, 8),
+      tags: Array.isArray(a.tags) ? a.tags.slice(0, 6) : [], desc: String(a.desc || '').slice(0, 200),
+      prompt: String(a.prompt || '').slice(0, 500), html: String(a.html || '').slice(0, 300000),
+      likes: Number(a.likes) || 0, remixes: Number(a.remixes) || 0,
+      createdAt: Number(a.createdAt) || now(), comments: Array.isArray(a.comments) ? a.comments : []
+    }));
+    db.chat = { lobby: Array.isArray(chat.lobby) ? chat.lobby : [], help: Array.isArray(chat.help) ? chat.help : [] };
+    db.feedback = feedback.slice(-500);
+    db.seeded = db.apps.length > 0;
+    db.seq = (db.seq || 1) + 1000;
+    save();
+    return json(res, 200, { ok: true, apps: db.apps.length, chat: db.chat.lobby.length + db.chat.help.length, feedback: db.feedback.length });
+  }
+
   /* Слепок базы для автора: токены вырезаны, файл скачивается. Нужен ключ из server/backup.key. */
   if (p === '/api/backup' && m === 'GET') {
     if (!BACKUP_KEY) return json(res, 503, { error: 'Ключ выгрузки не задан' });
