@@ -6,3 +6,4 @@ nuklon-debug.apk
 # Плеяда: рабочая база демо-сервера
 server/db.json
 server/db.json.tmp
+server/backup.key

@@ -16,6 +16,10 @@ const ROOT = path.resolve(__dirname, '..');
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'db.json');
 const PORT = Number(process.env.PORT) || 12001;
 const HOST = process.env.HOST || '0.0.0.0';
+const BACKUP_KEY_FILE = path.join(__dirname, 'backup.key');
+const BACKUP_KEY = process.env.BACKUP_KEY || (() => {
+  try { return fs.readFileSync(BACKUP_KEY_FILE, 'utf8').trim(); } catch (e) { return ''; }
+})();
 const MAX_BODY = 1.5 * 1024 * 1024;
 
 /* ---------------- хранилище ---------------- */
@@ -202,6 +206,28 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/presence') return json(res, 200, { online: online() });
+
+  /* Слепок базы для автора: токены вырезаны, файл скачивается. Нужен ключ из server/backup.key. */
+  if (p === '/api/backup' && m === 'GET') {
+    if (!BACKUP_KEY) return json(res, 503, { error: 'Ключ выгрузки не задан' });
+    if (url.searchParams.get('key') !== BACKUP_KEY) return json(res, 403, { error: 'Нужен ключ' });
+    const dump = {
+      at: now(),
+      apps: db.apps.map(a => ({
+        id: a.id, name: a.name, author: a.author, icon: a.icon, tags: a.tags, desc: a.desc,
+        prompt: a.prompt, html: a.html, likes: a.likes, remixes: a.remixes, createdAt: a.createdAt,
+        comments: a.comments
+      })),
+      chat: db.chat,
+      feedback: db.feedback,
+      names: Array.from(new Set(Object.values(db.users).map(u => u.name)))
+    };
+    res.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'content-disposition': `attachment; filename="pleyada-${new Date().toISOString().slice(0, 10)}.json"`
+    });
+    return res.end(JSON.stringify(dump, null, 2));
+  }
 
   /* Отзывы тестеров: три настроения + свободный текст. Автор читает их в Плеяде. */
   if (p === '/api/feedback' && m === 'GET') {
