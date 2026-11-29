@@ -11,6 +11,8 @@ cp "$ROOT/index.html" "$ASSETS/index.html"
 cp "$ROOT/manifest.json" "$ASSETS/manifest.json"
 cp "$ROOT/sw.js" "$ASSETS/sw.js"
 cp "$ROOT"/icons/*.png "$ASSETS/icons/"
+# игра, которую оболочка подхватывает при первом запуске
+[ -f "$ROOT/super3dtank.html" ] && cp "$ROOT/super3dtank.html" "$ASSETS/super3dtank.html"
 
 cd "$ROOT/android"
 exec "${GRADLE:-gradle}" "${1:-assembleDebug}"

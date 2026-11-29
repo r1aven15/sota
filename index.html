@@ -567,6 +567,64 @@ body.has-wall #wallVeil{display:block}
   background:linear-gradient(150deg,var(--honey2),var(--ember));box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
 .wall-dim input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;
   background:linear-gradient(150deg,var(--honey2),var(--ember));cursor:pointer}
+
+/* ============ ПОЛНЫЙ ЭКРАН (игры, длинные приложения) ============ */
+.win.focus{
+  left:0!important; top:0!important; width:100vw!important; height:100vh!important; height:100dvh!important;
+  border-radius:0!important; border:0!important; box-shadow:none!important; min-width:0!important; min-height:0!important;
+  z-index:900!important;
+}
+.win.focus .win-head{display:none}
+.win.focus .win-resize{display:none}
+body.focus-on #bar,body.focus-on #dock{display:none}
+body.focus-on #desk{opacity:0;pointer-events:none;transition:opacity .2s}
+body.focus-on #toasts{z-index:910}
+
+#focusEdge{position:fixed;left:0;top:0;bottom:0;width:22px;z-index:904;display:none;touch-action:none}
+body.focus-on #focusEdge{display:block}
+#focusTab{
+  position:fixed; left:0; top:50%; z-index:905; width:24px; height:78px;
+  transform:translateY(-50%) translateX(-120%); transition:transform .22s cubic-bezier(.2,.9,.3,1), background .2s, opacity .2s;
+  display:grid; place-items:center; border-radius:0 13px 13px 0; border:1px solid var(--line2); border-left:0;
+  background:rgba(var(--w),.10); color:var(--text); opacity:.62; cursor:pointer;
+  backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%);
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+body.focus-on #focusTab{transform:translateY(-50%) translateX(0)}
+#focusTab:hover{opacity:1;background:rgba(var(--w),.20)}
+body.fs-menu #focusTab{opacity:0;pointer-events:none}
+
+#fscrim{position:fixed;inset:0;z-index:906;background:rgba(4,5,8,.58);opacity:0;pointer-events:none;transition:opacity .22s}
+body.fs-menu #fscrim{opacity:1;pointer-events:auto}
+
+#fmenu{
+  position:fixed; left:0; top:0; bottom:0; z-index:907; width:min(304px,82vw);
+  display:flex; flex-direction:column; transform:translateX(-101%);
+  transition:transform .26s cubic-bezier(.2,.9,.3,1);
+  padding:calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b));
+  background:var(--drawerBg); border-right:1px solid var(--line2);
+  backdrop-filter:blur(28px) saturate(180%); -webkit-backdrop-filter:blur(28px) saturate(180%);
+  box-shadow:34px 0 80px rgba(0,0,0,.5);
+}
+body.fs-menu #fmenu{transform:none}
+.fm-brand{display:flex;align-items:center;gap:10px;padding:2px 4px 12px;border-bottom:1px solid var(--line)}
+.fm-brand b{font-size:13px;letter-spacing:.18em}
+.fm-x{margin-left:auto;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.fm-x:hover{background:rgba(var(--w),.08);color:var(--text)}
+.fm-main{display:flex;align-items:center;gap:10px;margin-top:14px;height:48px;padding:0 16px;width:100%;
+  border-radius:14px;font-size:14px;font-weight:750;
+  background:linear-gradient(150deg,var(--honey2),var(--ember));color:#1A1000;
+  box-shadow:0 10px 26px rgba(255,138,61,.28)}
+.fm-main:hover{filter:brightness(1.05)}
+.fm-h{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted2);margin:16px 4px 6px}
+.fm-list{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.fm-item{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border-radius:12px;
+  font-size:13.5px;font-weight:600;color:var(--text);text-align:left}
+.fm-item:hover{background:rgba(var(--w),.07)}
+.fm-item .fm-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:15px;
+  background:rgba(var(--w),.06);border:1px solid var(--line);flex-shrink:0}
+.fm-item.danger{color:var(--coral)}
+.fm-sep{height:1px;background:var(--line);margin:10px 4px}
 </style>
 <script>
 /* тема ставится до первой отрисовки, иначе будет вспышка тёмного на светлой */
@@ -624,6 +682,24 @@ body.has-wall #wallVeil{display:block}
 
 <!-- ================= WINDOWS ================= -->
 <div id="wins"></div>
+<div id="focusEdge" aria-hidden="true"></div>
+<button id="focusTab" title="Меню приложения" aria-label="Меню приложения">
+  <svg width="13" height="20" viewBox="0 0 13 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l7 8-7 8"/></svg>
+</button>
+<div id="fscrim"></div>
+<div id="fmenu" role="dialog" aria-label="Меню приложения">
+  <div class="fm-brand">
+    <span class="mark" style="width:26px;height:28px"></span>
+    <b>НУКЛОН</b>
+    <button class="fm-x" id="fmClose" title="Закрыть меню">✕</button>
+  </div>
+  <button class="fm-main" id="fmDesk">← На рабочий стол</button>
+  <div class="fm-h">Приложения</div>
+  <div class="fm-list" id="fmApps"></div>
+  <div class="fm-sep"></div>
+  <button class="fm-item" id="fmExit"><span class="fm-ic">⛶</span><span>Свернуть в окно</span></button>
+  <button class="fm-item danger" id="fmCloseApp"><span class="fm-ic">✕</span><span>Закрыть приложение</span></button>
+</div>
 
 <!-- ================= COMMAND PALETTE ================= -->
 <div id="palette">
@@ -992,6 +1068,7 @@ function appMenu(e, app){
     box-shadow:0 18px 50px rgba(0,0,0,.6);font-size:13px`;
   m.innerHTML = `
     <div data-a="open" style="padding:9px 12px;border-radius:8px;cursor:pointer">▶ Открыть</div>
+    <div data-a="full" style="padding:9px 12px;border-radius:8px;cursor:pointer">⛶ Во весь экран</div>
     <div data-a="rename" style="padding:9px 12px;border-radius:8px;cursor:pointer">✏️ Переименовать</div>
     <div data-a="share" style="padding:9px 12px;border-radius:8px;cursor:pointer">🔗 Поделиться</div>
     <div data-a="data" style="padding:9px 12px;border-radius:8px;cursor:pointer">📦 Данные приложения</div>
@@ -1001,6 +1078,10 @@ function appMenu(e, app){
     el.onmouseleave = ()=> el.style.background='transparent';
     el.onclick = ()=>{ m.remove(); const a = el.dataset.a;
       if(a==='open') openApp(app.id);
+      if(a==='full') openApp(app.id).then(function(){
+        const inst = [...instances.values()].find(function(i){ return i.appId === app.id; });
+        if(inst) enterFocus(inst);
+      });
       if(a==='rename') renameApp(app);
       if(a==='share' && window.SotaShare) window.SotaShare.app(app);
       if(a==='data') appDataSheet(app);
@@ -1017,7 +1098,8 @@ const winIcons = {
   min:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>',
   max:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
   x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>'
+  back:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>',
+  full:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>'
 };
 
 async function openApp(appId){
@@ -1049,6 +1131,7 @@ async function openApp(appId){
       <span class="win-title">${esc(app.icon||'')} ${esc(app.name)}</span>
       <div class="win-tools">
         ${isMobile()?`<button class="wbtn back" data-w="back" title="На рабочий стол">${winIcons.back}<span>Стол</span></button>`:''}
+        <button class="wbtn" data-w="full" title="Во весь экран">${winIcons.full}</button>
         <button class="wbtn" data-w="min" title="Свернуть">${winIcons.min}</button>
         <button class="wbtn" data-w="max" title="Развернуть">${winIcons.max}</button>
         <button class="wbtn x" data-w="close" title="Закрыть">${winIcons.x}</button>
@@ -1058,8 +1141,8 @@ async function openApp(appId){
     ${isMobile()?'':'<div class="win-resize"></div>'}`;
 
   const iframe = document.createElement('iframe');
-  iframe.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-forms allow-downloads');
-  iframe.setAttribute('allow','autoplay');
+  iframe.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-forms allow-downloads allow-pointer-lock');
+  iframe.setAttribute('allow','autoplay; fullscreen; gamepad; pointer-lock');
   iframe.srcdoc = buildDoc(app, kv, iid);
   win.querySelector('.win-body').appendChild(iframe);
   $('#wins').appendChild(win);
@@ -1070,6 +1153,7 @@ async function openApp(appId){
   win.querySelector('[data-w=close]').onclick = ()=> closeWin(inst);
   const bkBtn = win.querySelector('[data-w=back]');
   if(bkBtn) bkBtn.onclick = ()=> closeWin(inst);
+  win.querySelector('[data-w=full]').onclick  = ()=> enterFocus(inst);
   win.querySelector('[data-w=min]').onclick   = ()=> minimize(inst);
   win.querySelector('[data-w=max]').onclick   = ()=> toggleMax(inst);
   win.addEventListener('pointerdown', ()=> focusWin(inst), true);
@@ -1089,6 +1173,7 @@ function focusWin(inst){
 }
 
 function closeWin(inst){
+  if(focusIid === inst.iid) exitFocus();
   Bus.drop(inst.iid);
   instances.delete(inst.iid);
   inst.win.remove();
@@ -1119,6 +1204,122 @@ function toggleMax(inst){
     }
   }
 }
+
+/* ---------------- ПОЛНЫЙ ЭКРАН И БОКОВОЕ МЕНЮ ---------------- */
+let focusIid = null;
+
+function focusInst(){ return focusIid ? instances.get(focusIid) : null; }
+function iidOf(inst){ return inst && inst.iid; }
+
+function enterFocus(inst){
+  if(!inst) return;
+  const prev = focusInst();
+  if(prev && prev !== inst) prev.win.classList.remove('focus');
+  focusIid = inst.iid;
+  inst.win.classList.add('focus');
+  inst.win.classList.remove('min');
+  inst.win.style.display = 'flex';
+  document.body.classList.add('focus-on');
+  closeFsMenu();
+  focusWin(inst);
+  try{ history.pushState({sotaFocus:iidOf(inst)}, ''); }catch(e){}
+  try{
+    if(!localStorage.getItem('nuklon.fs.hint')){
+      localStorage.setItem('nuklon.fs.hint','1');
+      toast('Полный экран', 'Меню приложения — язычок слева или клавиша Esc', '⛶', 5000);
+    }
+  }catch(e){}
+}
+
+function exitFocus(){
+  closeFsMenu();
+  const inst = focusInst();
+  if(inst) inst.win.classList.remove('focus');
+  focusIid = null;
+  document.body.classList.remove('focus-on');
+}
+
+function goDesk(){
+  const inst = focusInst();
+  exitFocus();
+  if(inst) minimize(inst);
+  renderDock();
+  renderDesk();
+}
+
+function openFsMenu(){
+  if(!focusIid) return;
+  renderFsApps();
+  document.body.classList.add('fs-menu');
+}
+
+function closeFsMenu(){ document.body.classList.remove('fs-menu'); }
+
+function renderFsApps(){
+  const box = document.getElementById('fmApps');
+  if(!box) return;
+  box.innerHTML = '';
+  APPS.forEach(function(a){
+    const b = document.createElement('button');
+    b.className = 'fm-item';
+    b.innerHTML = '<span class="fm-ic">' + esc(a.icon || '🧩') + '</span><span>' + esc(a.name) + '</span>';
+    b.onclick = function(){
+      closeFsMenu();
+      exitFocus();
+      openApp(a.id);
+    };
+    box.appendChild(b);
+  });
+}
+
+function bindFocusUI(){
+  const tab = document.getElementById('focusTab');
+  const edge = document.getElementById('focusEdge');
+  const scrim = document.getElementById('fscrim');
+  const close = document.getElementById('fmClose');
+  const desk = document.getElementById('fmDesk');
+  const exit = document.getElementById('fmExit');
+  const kill = document.getElementById('fmCloseApp');
+  if(!tab) return;
+
+  tab.onclick = function(e){ e.stopPropagation(); openFsMenu(); };
+  scrim.onclick = closeFsMenu;
+  close.onclick = closeFsMenu;
+  desk.onclick = goDesk;
+  exit.onclick = function(){ closeFsMenu(); exitFocus(); };
+  kill.onclick = function(){
+    const inst = focusInst();
+    closeFsMenu();
+    exitFocus();
+    if(inst) closeWin(inst);
+  };
+
+  /* свайп от левого края: поверх iframe нужен отдельный слой, события кадра сюда не доходят */
+  let sx = 0, on = false;
+  edge.addEventListener('pointerdown', function(e){
+    on = true; sx = e.clientX;
+    try{ edge.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  edge.addEventListener('pointermove', function(e){
+    if(!on) return;
+    if(e.clientX - sx > 42){ on = false; openFsMenu(); }
+  });
+  edge.addEventListener('pointerup', function(){ on = false; });
+  edge.addEventListener('pointercancel', function(){ on = false; });
+
+  window.addEventListener('popstate', function(){
+    if(focusIid && !document.body.classList.contains('fs-menu')) exitFocus();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    if(document.body.classList.contains('fs-menu')) return closeFsMenu();
+    if(focusIid) exitFocus();
+  });
+}
+
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFocusUI, {once:true});
+else bindFocusUI();
 
 function makeDraggable(win, inst){
   const head = win.querySelector('.win-head');
@@ -1297,6 +1498,7 @@ body{
 </script>
 
 <!-- ============ SDK, который получает каждое приложение ============ -->
+
 <template id="tpl-sdk"><script>
 (function(){
   var CFG = window.__SOTA__ || {appId:'demo', iid:'demo', kv:{}};
@@ -1867,6 +2069,25 @@ async function seedBuiltins(){
   }
 }
 
+/* Игра, которая едет вместе с НУКЛОНом: лежит рядом файлом, при первом запуске попадает на стол */
+async function seedShipped(){
+  try{
+    if(APPS.some(function(a){ return a.id === 'ship.tank'; })) return;
+    if(await Store.meta('rm.ship.tank', false)) return;
+    const r = await fetch('super3dtank.html', {cache:'no-store'});
+    if(!r.ok) return;
+    const html = await r.text();
+    if(!html || html.length < 3000) return;
+    const app = {
+      id:'ship.tank', name:'NEON TANK 3D', icon:'🎮', kind:'html', html:html,
+      desc:'Неоновая 3D-арена: WASD и мышь на ноутбуке, стики на телефоне.',
+      w:960, h:720, trusted:false, perms:['bus','notify'], created:Date.now()
+    };
+    await Store.saveApp(app);
+    APPS.push(app);
+  }catch(e){}
+}
+
 /* ---------------- КОМАНДНАЯ ПАЛИТРА ---------------- */
 let palSel = 0, palItems = [];
 
@@ -2363,6 +2584,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     await loadWall();
     APPS = await Store.apps();
     await seedBuiltins();
+    await seedShipped();
     renderDesk();
     Notes.render();
     renderBus();
