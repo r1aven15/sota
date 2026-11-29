@@ -11,6 +11,10 @@ cp "$ROOT/index.html" "$ASSETS/index.html"
 cp "$ROOT/manifest.json" "$ASSETS/manifest.json"
 cp "$ROOT/sw.js" "$ASSETS/sw.js"
 cp "$ROOT"/icons/*.png "$ASSETS/icons/"
+# Плеяда и урок открываются из НУКЛОНА как обычные страницы
+for page in hub.html deck.html; do
+  [ -f "$ROOT/$page" ] && cp "$ROOT/$page" "$ASSETS/$page"
+done
 # игра, которую оболочка подхватывает при первом запуске
 [ -f "$ROOT/super3dtank.html" ] && cp "$ROOT/super3dtank.html" "$ASSETS/super3dtank.html"
 
