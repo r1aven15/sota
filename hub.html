@@ -517,6 +517,12 @@ button{font-family:inherit;font-size:inherit}
   let filter = 'all', query = '';
 
   const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* Иконка — эмодзи или готовый svg; обрезанный svg ломал вёрстку карточки. */
+  const iconHTML = icon => {
+    const s = String(icon == null ? '' : icon).trim();
+    if (s.startsWith('<svg') && s.endsWith('</svg>')) return s.slice(0, 2000);
+    return esc(s.slice(0, 4)) || '🧩';
+  };
 
   const MINE_KEY = 'nuklon.hub.mine';
   function loadMine(){ try { const raw = localStorage.getItem(MINE_KEY); return raw ? JSON.parse(raw) : []; } catch(e){ return []; } }
@@ -526,7 +532,7 @@ button{font-family:inherit;font-size:inherit}
   function cardHTML(a){
     return '<article class="card" data-id="' + a.id + '" tabindex="0">'
       + '<span class="badge">бесплатно</span>'
-      + '<div class="topRow"><div class="ic">' + a.icon + '</div><div><h3>' + esc(a.name) + '</h3>'
+      + '<div class="topRow"><div class="ic">' + iconHTML(a.icon) + '</div><div><h3>' + esc(a.name) + '</h3>'
       + '<div class="who">' + esc(a.author) + '</div></div></div>'
       + '<p class="desc">' + esc(a.desc) + '</p>'
       + '<div class="tagline">' + a.tags.map(t=>'<span class="tag">' + esc(t) + '</span>').join('') + '</div>'

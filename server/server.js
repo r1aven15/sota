@@ -217,7 +217,7 @@ async function api(req, res, url) {
     const feedback = Array.isArray(body.feedback) ? body.feedback : [];
     db.apps = apps.map(a => ({
       id: String(a.id || newId()), name: String(a.name || 'Приложение').slice(0, 60),
-      author: String(a.author || 'Аноним').slice(0, 40), icon: String(a.icon || '🧩').slice(0, 8),
+      author: String(a.author || 'Аноним').slice(0, 40), icon: String(a.icon || '🧩').slice(0, 400),
       tags: Array.isArray(a.tags) ? a.tags.slice(0, 6) : [], desc: String(a.desc || '').slice(0, 200),
       prompt: String(a.prompt || '').slice(0, 500), html: String(a.html || '').slice(0, 300000),
       likes: Number(a.likes) || 0, remixes: Number(a.remixes) || 0,
