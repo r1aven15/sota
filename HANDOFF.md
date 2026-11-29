@@ -113,8 +113,9 @@ python3 -m http.server 12000
   Без сервера `hub.html` работает как демо: шесть приложений, чат отключён.
 - **Живой сервер (Railway).** https://sota-production-a0cd0e6b.up.railway.app — проект
   `sota`, сервис `sota`, том на `/data`, `DB_FILE=/data/db.json`, `BACKUP_KEY` в переменных.
-  Деплой: `serviceInstanceDeployV2(serviceId, environmentId, commitSha)` через GraphQL
-  (автодеплой по пушу не включён — триггер требует привязки GitHub App к проекту).
+  Автодеплой включён: Railway GitHub App установлен, триггер на `main`, флаг
+  auto-deploy = true — пуш в `main` собирается сам (~1 мин). Ручной вариант:
+  `serviceInstanceDeployV2(serviceId, environmentId, commitSha)` через GraphQL.
   Данные переносятся `GET /api/backup?key=…` → `POST /api/restore?key=…`.
   На Railway, localhost и all-hands.dev страницы ходят на свой домен, на GitHub Pages
   и в APK — на `API_DEFAULT` в `index.html`/`hub.html`.
