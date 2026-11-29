@@ -27,6 +27,13 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 `v*-android` и прикрепляет `nuklon-debug.apk` к релизу. Постоянная ссылка для людей:
 `https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk`.
 
+## Память и восстановление
+- `HANDOFF.md` — состояние проекта и следующие шаги. Обновлять при заметных изменениях.
+- `./tools/session-save.sh` — сохранить историю текущей сессии в ветку `agent-sessions`.
+  Запускать в конце сессии и перед долгим перерывом; `--id <conversation>` — для старой сессии.
+- `./tools/session-restore.sh` — прочитать HANDOFF и список сессий.
+- Ветка `agent-sessions` не деплоится на Pages: там расшифровки переписки.
+
 ## Документы
 `README.md` — возможности по версиям, `ROADMAP.md` — план запуска, `BUSINESS.md` — экономика,
 `NAMES.md` — история названий, `deck.html` — презентация.

@@ -1,0 +1,28 @@
+name: Session backup
+
+# Раз в сутки складывает свежие сессии этого проекта в ветку agent-sessions.
+# Нужен секрет репозитория OPENHANDS_API_KEY (Settings → Secrets and variables → Actions).
+# Без секрета шаг просто завершается без ошибки.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Save sessions
+        env:
+          OPENHANDS_API_KEY: ${{ secrets.OPENHANDS_API_KEY }}
+        run: |
+          git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          python3 tools/session_save.py --recent 20 --days 14
