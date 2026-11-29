@@ -35,6 +35,18 @@ function load() {
   }
   if (!db.chat || typeof db.chat !== 'object') db.chat = { lobby: [], help: [] };
   if (!Array.isArray(db.feedback)) db.feedback = [];
+  if (!Array.isArray(db.apps)) db.apps = [];
+  db.apps.forEach(healApp);
+}
+
+/* Слепки и старые записи приходят без likedBy/comments — без этого падал весь фид. */
+function healApp(a) {
+  if (!Array.isArray(a.likedBy)) a.likedBy = [];
+  if (!Array.isArray(a.comments)) a.comments = [];
+  if (!Array.isArray(a.tags)) a.tags = [];
+  a.likes = Number(a.likes) || 0;
+  a.remixes = Number(a.remixes) || 0;
+  return a;
 }
 
 let saveTimer = null;
@@ -221,6 +233,7 @@ async function api(req, res, url) {
       tags: Array.isArray(a.tags) ? a.tags.slice(0, 6) : [], desc: String(a.desc || '').slice(0, 200),
       prompt: String(a.prompt || '').slice(0, 500), html: String(a.html || '').slice(0, 300000),
       likes: Number(a.likes) || 0, remixes: Number(a.remixes) || 0,
+      likedBy: Array.isArray(a.likedBy) ? a.likedBy : [],
       createdAt: Number(a.createdAt) || now(), comments: Array.isArray(a.comments) ? a.comments : []
     }));
     db.chat = { lobby: Array.isArray(chat.lobby) ? chat.lobby : [], help: Array.isArray(chat.help) ? chat.help : [] };
@@ -289,7 +302,7 @@ async function api(req, res, url) {
       apps: db.apps.map(a => ({
         id: a.id, name: a.name, icon: a.icon, author: a.author, tags: a.tags,
         desc: a.desc, prompt: a.prompt, html: a.html, likes: a.likes, remixes: a.remixes || 0,
-        comments: a.comments.length, liked: !!(u && a.likedBy.includes(u.token)),
+        comments: (a.comments || []).length, liked: !!(u && (a.likedBy || []).includes(u.token)),
         createdAt: a.createdAt
       }))
     });
@@ -353,6 +366,7 @@ async function api(req, res, url) {
     if (!u) return json(res, 401, { error: 'Сначала представься' });
     const app = db.apps.find(a => a.id === mm[1]);
     if (!app) return json(res, 404, { error: 'Нет такого приложения' });
+    healApp(app);
     const i = app.likedBy.indexOf(u.token);
     if (i === -1) { app.likedBy.push(u.token); app.likes += 1; }
     else { app.likedBy.splice(i, 1); app.likes = Math.max(0, app.likes - 1); }
@@ -373,6 +387,7 @@ async function api(req, res, url) {
   if (mm) {
     const app = db.apps.find(a => a.id === mm[1]);
     if (!app) return json(res, 404, { error: 'Нет такого приложения' });
+    healApp(app);
     if (m === 'GET') {
       return json(res, 200, { comments: app.comments.slice(-100), count: app.comments.length });
     }
