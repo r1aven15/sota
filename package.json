@@ -1,0 +1,14 @@
+{
+  "name": "nuklon-pleyada",
+  "version": "0.2.3",
+  "private": true,
+  "description": "НУКЛОН — рабочий стол из приложений, Плеяда — сообщество. Ноль зависимостей.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

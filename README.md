@@ -115,6 +115,28 @@ PORT=8080 DB_FILE=/tmp/db.json node server/server.js
 - Почта и Телеграм не нужны. Если понадобится пуш — хватит одного `fetch` к боту,
   данные уже лежат в базе.
 
+## Свой сервер на Railway
+
+Один процесс отдаёт и сайт, и API: `node server/server.js` раздаёт файлы из корня
+репозитория и отвечает на `/api/*`. Поэтому на Railway не нужны два сервиса.
+
+1. Railway → **New Project** → **Deploy from GitHub repo** → `r1aven15/sota`.
+   Start command уже прописан в `railway.json` (`node server/server.js`),
+   проверка живости — `/api/health`.
+2. **Variables**: `DB_FILE=/data/db.json`, `BACKUP_KEY=<любая длинная строка>`.
+3. **Volume**: примонтировать к `/data` (без него база стирается при каждом деплое).
+4. **Settings → Networking → Generate Domain** — получится адрес вида
+   `https://sota-production-xxxx.up.railway.app`.
+5. Открыть этот адрес: НУКЛОН на `/`, Плеяда на `/hub.html`, отзывы на `/hub.html#feedback`.
+   На этом же домене API отвечает сам собой — `nuklon.api` заполнять не нужно.
+
+Если нужно связать GitHub Pages (`r1aven15.github.io/sota`) с сервером, достаточно
+один раз открыть ссылку с параметром — он сохранится в браузере устройства:
+
+```
+https://r1aven15.github.io/sota/hub.html?api=https://sota-production-xxxx.up.railway.app
+```
+
 ## Куда деваются данные
 
 Песочница — не хостинг: файл `server/db.json` живёт ровно столько, сколько живёт сервер.

@@ -911,6 +911,10 @@ button{font-family:inherit;font-size:inherit}
   });
 
   /* ---------- сервер ---------- */
+  try {
+    const apiParam = new URLSearchParams(location.search).get('api');
+    if (apiParam) localStorage.setItem('nuklon.api', apiParam.replace(/\/$/, ''));
+  } catch (e) {}
   const API = (localStorage.getItem('nuklon.api') || '').replace(/\/$/, '');
   const ME_KEY = 'nuklon.me';
   let SERVER = false;

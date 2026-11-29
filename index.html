@@ -2827,6 +2827,10 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
 
   /* ---------- публикация в Плеяду ---------- */
   const PLEYADA_ME = 'nuklon.me', PLEYADA_OUTBOX = 'nuklon.outbox';
+  try {
+    const apiParam = new URLSearchParams(location.search).get('api');
+    if (apiParam) localStorage.setItem('nuklon.api', apiParam.replace(/\/$/, ''));
+  } catch(e){}
   const apiBase = ()=>{ try { return localStorage.getItem('nuklon.api') || ''; } catch(e){ return ''; } };
   const meNow = ()=>{
     try { const m = JSON.parse(localStorage.getItem(PLEYADA_ME) || 'null'); return m && m.token ? m : null; }
