@@ -30,7 +30,7 @@ git clone https://github.com/r1aven15/sota && cd sota   # если репози�
 - Сайт (PWA): https://r1aven15.github.io/sota/
 - APK (всегда последняя сборка): https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk
 - Репозиторий: https://github.com/r1aven15/sota (ветка `main` — код и сайт)
-- Урок вайб-кодинга: `deck.html` (20 слайдов, стрелки/пробел, N — заметки ведущего)
+- Урок вайб-кодинга: `deck.html` (24 слайда, стрелки/пробел, N — заметки ведущего)
 - Презентация проекта: `deck-pitch.html`
 - Документы: `README.md` (возможности по версиям), `ROADMAP.md` (план запуска),
   `BUSINESS.md` (экономика), `NAMES.md` (проверка названия)
