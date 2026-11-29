@@ -173,6 +173,39 @@ def render(events: list[dict], meta: dict) -> tuple[str, int]:
     return "\n".join(lines), turns
 
 
+def build_digest(events: list[dict], meta: dict) -> str:
+    """Короткая выжимка: сообщения человека, итоги агента, последние действия."""
+    lines = [
+        f"# {meta.get('title') or 'сессия'} — выжимка",
+        "",
+        f"- conversation: `{meta.get('id')}`",
+        f"- создана: {meta.get('created_at')}, обновлена: {meta.get('updated_at')}",
+        f"- полная расшифровка: `{meta.get('_transcript')}`",
+        "",
+    ]
+    for e in events:
+        kind = e.get("kind")
+        ts = (e.get("timestamp") or "")[11:16]
+        if kind == "MessageEvent":
+            msg = e.get("llm_message") or {}
+            body = text_blocks(msg.get("content")).strip()
+            if not body:
+                continue
+            role = msg.get("role") or e.get("source")
+            limit = MAX_MSG if role == "user" else 1500
+            lines += [f"## {ts} {role}", "", clip(redact(body), limit), ""]
+        elif kind == "ActionEvent" and e.get("tool_name") == "finish":
+            lines += [f"## {ts} итог агента", "", clip(redact(str((e.get("action") or {}).get("message", ""))), 6000), ""]
+    actions = [e for e in events if e.get("kind") == "ActionEvent" and e.get("tool_name") != "finish"]
+    if actions:
+        lines += ["## Последние действия", ""]
+        for e in actions[-25:]:
+            act = e.get("action") or {}
+            detail = act.get("command") or act.get("path") or ""
+            lines.append(f"- {(e.get('timestamp') or '')[11:16]} {e.get('tool_name')}: {clip(redact(str(detail)), 120)}")
+    return "\n".join(lines) + "\n"
+
+
 def worktree(repo: Path) -> Path:
     wt = Path(tempfile.mkdtemp(prefix="sessions-wt-"))
     wt.rmdir()
@@ -190,9 +223,10 @@ def worktree(repo: Path) -> Path:
 
 
 def update_index(wt: Path, sessions: list[dict]):
-    rows = ["# Сессии проекта НУКЛОН", "", "| дата | сессия | сообщений | файл |", "|---|---|---|---|"]
+    rows = ["# Сессии проекта НУКЛОН", "", "| дата | сессия | сообщений | выжимка | полная расшифровка |", "|---|---|---|---|---|"]
     for s in sorted(sessions, key=lambda x: x["created"], reverse=True):
-        rows.append(f"| {s['created'][:10]} | {s['title'][:70]} | {s['turns']} | [{s['file']}]({s['file']}) |")
+        dig = Path(s["file"]).stem + ".digest.md"
+        rows.append(f"| {s['created'][:10]} | {s['title'][:70]} | {s['turns']} | [{dig}]({dig}) | [{s['file']}]({s['file']}) |")
     (wt / "sessions").mkdir(exist_ok=True)
     (wt / "sessions" / "index.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
@@ -210,7 +244,7 @@ def save_state(wt: Path, state: dict):
 def index_entries(wt: Path) -> list[dict]:
     out = []
     for f in sorted((wt / "sessions").glob("*.md")):
-        if f.name == "index.md":
+        if f.name == "index.md" or f.name.endswith(".digest.md"):
             continue
         head = f.read_text(encoding="utf-8").splitlines()
         title = head[0].lstrip("# ").strip() if head else f.stem
@@ -228,6 +262,8 @@ def write_session(wt: Path, conv_id: str, meta: dict, events: list[dict], repo: 
     name = f"{created}_{conv_id[:8]}.md"
     (wt / "sessions").mkdir(exist_ok=True)
     (wt / "sessions" / name).write_text(text, encoding="utf-8")
+    meta["_transcript"] = name
+    (wt / "sessions" / (Path(name).stem + ".digest.md")).write_text(build_digest(events, meta), encoding="utf-8")
     handoff = repo / "HANDOFF.md"
     if handoff.exists():
         shutil.copyfile(handoff, wt / "HANDOFF.md")
