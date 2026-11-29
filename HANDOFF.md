@@ -100,6 +100,12 @@ python3 -m http.server 12000
   (работает и для старой сессии: `./tools/session-save.sh --id <conversation>` —
   если локальной копии нет, скачает из облака через API).
 - Восстановить контекст: `./tools/session-restore.sh` (или `... <id>` для конкретной).
-- Раз в сутки GitHub Actions (`session-backup.yml`) сохраняет свежие сессии сам —
-  если в настройках репозитория добавлен секрет `OPENHANDS_API_KEY`.
+- Посмотреть свои сессии: `./tools/session-save.sh --list` (id, дата, проект).
+- Раз в сутки GitHub Actions (`session-backup.yml`) сохраняет свежие сессии сам.
+  Чтобы включить: Settings → Secrets and variables → Actions → New repository secret,
+  имя `OPENHANDS_API_KEY`, значение — ключ из app.all-hands.dev (Settings → API keys).
+  Берутся только сессии, где упоминается проект; чужие пропускаются.
+- Ветка публичная, как и репозиторий. Токены и пароли в расшифровках вырезаются
+  автоматически, но текст переписки виден. Если нужна приватность — создать приватный
+  репозиторий и переключить туда ветку (одна правка в `tools/session_save.py`).
 - В конце каждой сессии агент обязан запускать `./tools/session-save.sh`.
