@@ -274,7 +274,7 @@ button{font-family:inherit;font-size:inherit}
 
 <section class="hero">
   <div>
-    <p class="kicker">Плеяда · 1 248 приложений</p>
+    <p class="kicker" id="kicker">Плеяда · сообщество</p>
     <h1>Приложения, которые люди собрали <em>словами</em></h1>
     <p>Здесь делятся тем, что сделали для себя: трекеры, таймеры, шпаргалки, игры. Забирай, переделывай под себя, показывай своё. Без цен и без «купите PRO» внутри приложений.</p>
     <div class="rulechips">
@@ -517,6 +517,13 @@ button{font-family:inherit;font-size:inherit}
   let filter = 'all', query = '';
 
   const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const plural = (n, one, few, many) => {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  };
+
   /* Иконка — эмодзи или готовый svg; обрезанный svg ломал вёрстку карточки. */
   const iconHTML = icon => {
     const s = String(icon == null ? '' : icon).trim();
@@ -552,6 +559,8 @@ button{font-family:inherit;font-size:inherit}
 
   function render(){
     const list = visible();
+    const k = document.getElementById('kicker');
+    if (k) k.textContent = 'Плеяда · ' + APPS.length + ' ' + plural(APPS.length, 'приложение', 'приложения', 'приложений');
     feed.innerHTML = list.length
       ? list.map(cardHTML).join('')
       : '<div style="grid-column:1/-1;color:var(--dim);padding:40px 0;text-align:center">Ничего не нашлось. Попробуй другое слово.</div>';
