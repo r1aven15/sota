@@ -1072,6 +1072,7 @@ function appMenu(e, app){
     <div data-a="rename" style="padding:9px 12px;border-radius:8px;cursor:pointer">✏️ Переименовать</div>
     <div data-a="share" style="padding:9px 12px;border-radius:8px;cursor:pointer">🔗 Поделиться</div>
     <div data-a="pub" style="padding:9px 12px;border-radius:8px;cursor:pointer">📤 Отправить в Плеяду</div>
+    <div data-a="fb" style="padding:9px 12px;border-radius:8px;cursor:pointer">💬 Отзыв об этом приложении</div>
     <div data-a="data" style="padding:9px 12px;border-radius:8px;cursor:pointer">📦 Данные приложения</div>
     <div data-a="del" style="padding:9px 12px;border-radius:8px;cursor:pointer;color:#FF7A6B">🗑 Удалить</div>`;
   m.querySelectorAll('[data-a]').forEach(el=>{
@@ -1086,6 +1087,7 @@ function appMenu(e, app){
       if(a==='rename') renameApp(app);
       if(a==='share' && window.SotaShare) window.SotaShare.app(app);
       if(a==='pub' && window.SotaShare) (isPro() ? window.SotaShare.publish(app) : openPaywall(()=>window.SotaShare.publish(app)));
+      if(a==='fb' && window.SotaShare) window.SotaShare.feedback(app.name);
       if(a==='data') appDataSheet(app);
       if(a==='del') deleteApp(app);
     };
@@ -2103,6 +2105,7 @@ const ACTIONS = [
   { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
   { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>window.open('hub.html','_blank','noopener') },
   { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.SotaShare && window.SotaShare.publishPicker()); } else if(window.SotaShare) window.SotaShare.publishPicker(); } },
+  { ic:'💬', t:'Отзыв тестера',        s:'Что получилось, что сломалось, чего хочется', k:'', run:()=>{ if(window.SotaShare) window.SotaShare.feedback(''); } },
   { ic:'⚙️', t:'Настройки',            s:'Данные, сброс, о программе', k:'', run:()=>openSettings() }
 ];
 
@@ -2963,6 +2966,84 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     };
   }
 
+  /* ---------- отзывы тестеров ---------- */
+  const FB_OUT = 'nuklon.fbout';
+  const fbQueue = ()=>{ try { return JSON.parse(localStorage.getItem(FB_OUT) || '[]') || []; } catch(e){ return []; } };
+  const setFbQueue = list => { try { localStorage.setItem(FB_OUT, JSON.stringify(list.slice(-10))); } catch(e){} };
+
+  async function sendFeedback(item){
+    let m = meNow() || await joinPleyada(item.name || 'Тестер');
+    const post = ()=> apiPost('/api/feedback', item, m.token);
+    try { return await post(); }
+    catch(e){
+      if(e.status !== 401) throw e;
+      localStorage.removeItem(PLEYADA_ME);
+      m = await joinPleyada(item.name || 'Тестер');
+      return await post();
+    }
+  }
+
+  async function flushFeedback(){
+    const list = fbQueue();
+    if(!list.length) return;
+    const left = [];
+    for(const item of list){ try { await sendFeedback(item); } catch(e){ left.push(item); } }
+    setFbQueue(left);
+  }
+
+  function feedbackSheet(appName){
+    const m = meNow();
+    const who = (m && m.name) || PROFILE.name || '';
+    const moods = [['ok','😍','Всё получилось'],['hard','🤔','Не понял, как'],['wish','🔥','Хочу вот так']];
+    let mood = 'ok';
+    sheet(`
+      <h2>Отзыв тестера</h2>
+      <p class="lead">${appName ? 'Про «' + esc(appName) + '». ' : ''}Что получилось, что сломалось, чего не хватает. Читает автор.</p>
+      <div class="acts" id="fbMoods" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:4px 0 2px">
+        ${moods.map(([k,ic,t],i)=>`<button class="btn ghost" data-m="${k}" style="${i===0?'border-color:rgba(255,176,32,.5)':''}">${ic} ${t}</button>`).join('')}
+      </div>
+      <label>Своими словами (можно пусто)</label>
+      <textarea id="fbText" maxlength="600" style="min-height:96px" placeholder="Например: в целях хочу удалять цель, а то список растёт"></textarea>
+      <label>Кто пишет</label>
+      <input type="text" id="fbWho" maxlength="40" value="${esc(who)}" placeholder="Имя, видно всем">
+      <div class="acts" style="justify-content:space-between;margin-top:16px">
+        <button class="btn ghost" id="fbCancel">Отмена</button>
+        <button class="btn primary" id="fbGo">Отправить</button>
+      </div>`);
+    $$('#fbMoods .btn').forEach(b=>{
+      b.onclick = ()=>{
+        mood = b.dataset.m;
+        $$('#fbMoods .btn').forEach(x=> x.style.borderColor = '');
+        b.style.borderColor = 'rgba(255,176,32,.5)';
+      };
+    });
+    $('#fbCancel').onclick = closeSheet;
+    $('#fbGo').onclick = async ()=>{
+      const item = {
+        mood,
+        text: $('#fbText').value.trim(),
+        app: appName || 'НУКЛОН',
+        name: $('#fbWho').value.trim() || 'Тестер'
+      };
+      const btn = $('#fbGo');
+      btn.disabled = true; btn.textContent = 'Отправляем…';
+      try{
+        await sendFeedback(item);
+        closeSheet();
+        toast('Спасибо!', 'Отзыв у автора — он всё читает', '💬');
+      }catch(e){
+        btn.disabled = false; btn.textContent = 'Отправить';
+        if(serverless(e)){
+          setFbQueue(fbQueue().concat([item]));
+          closeSheet();
+          toast('Записал', 'Отзыв уйдёт, когда появится связь', '🕓');
+        } else {
+          toast('Не ушло', e.message, '⚠️');
+        }
+      }
+    };
+  }
+
   /* ---------- панель сообщества ---------- */
   function openCommunity(tab){
     sheet(`
@@ -3162,6 +3243,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
     publish(a){ publishSheet(a); },
     publishPicker,
     flushOutbox,
+    feedback: feedbackSheet,
     project(p){ shareSheet(packProject(p)); },
     receive: incomingSheet,
     install: installPayload
@@ -3174,7 +3256,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
       PROJECTS = (await Store.meta('projects', [])) || [];
       renderDesk();
       handleHash();
-      setTimeout(flushOutbox, 3000);
+      setTimeout(()=>{ flushOutbox(); flushFeedback(); }, 3000);
     }catch(e){ console.warn('[НУКЛОН] community', e); }
   };
 

@@ -20,7 +20,7 @@ const MAX_BODY = 1.5 * 1024 * 1024;
 
 /* ---------------- хранилище ---------------- */
 
-let db = { users: {}, apps: [], chat: { lobby: [], help: [] }, seeded: false, seq: 1 };
+let db = { users: {}, apps: [], chat: { lobby: [], help: [] }, feedback: [], seeded: false, seq: 1 };
 
 function load() {
   try {
@@ -30,6 +30,7 @@ function load() {
     if (e.code !== 'ENOENT') console.error('db read:', e.message);
   }
   if (!db.chat || typeof db.chat !== 'object') db.chat = { lobby: [], help: [] };
+  if (!Array.isArray(db.feedback)) db.feedback = [];
 }
 
 let saveTimer = null;
@@ -201,6 +202,36 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/presence') return json(res, 200, { online: online() });
+
+  /* Отзывы тестеров: три настроения + свободный текст. Автор читает их в Плеяде. */
+  if (p === '/api/feedback' && m === 'GET') {
+    return json(res, 200, {
+      feedback: db.feedback.slice(-100).reverse().map(f => ({
+        id: f.id, mood: f.mood, text: f.text, app: f.app, name: f.name, at: f.at
+      }))
+    });
+  }
+
+  if (p === '/api/feedback' && m === 'POST') {
+    const u = user(req);
+    if (!u) return json(res, 401, { error: 'Сначала представься' });
+    if (!allow(u.token, 1500, 12)) return json(res, 429, { error: 'Слишком часто' });
+    const body = await readBody(req);
+    const MOODS = ['ok', 'hard', 'wish'];
+    const mood = MOODS.includes(body.mood) ? body.mood : 'ok';
+    const text = clean(body.text, 600);
+    if (!text && body.mood === undefined) return json(res, 400, { error: 'Напиши хоть пару слов' });
+    const low = text.toLowerCase();
+    if (BAD.some(w => low.includes(w))) return json(res, 400, { error: 'Давай без этого' });
+    const item = {
+      id: nextId(), mood, text, app: clean(body.app, 60), name: clean(body.name, 40) || u.name, at: now()
+    };
+    db.feedback.push(item);
+    if (db.feedback.length > 500) db.feedback = db.feedback.slice(-500);
+    save();
+    broadcast({ type: 'feedback', feedback: { mood: item.mood, name: item.name } });
+    return json(res, 200, { ok: true, id: item.id });
+  }
 
   if (p === '/api/apps' && m === 'GET') {
     const u = user(req);

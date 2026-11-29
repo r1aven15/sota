@@ -242,6 +242,17 @@ button{font-family:inherit;font-size:inherit}
 .cin input:focus{border-color:var(--line2)}
 .dock .hintline{padding:0 14px 10px;font-size:10.5px;color:var(--dim);line-height:1.5}
 
+.fbwrap{max-width:1180px;margin:26px auto 0;padding:0 22px}
+.fbwrap h2{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.fbwrap .lead{font-size:12.5px;color:var(--dim);margin:4px 0 12px}
+.fblist{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.fbrow{display:flex;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.04);
+  border:1px solid var(--line);align-items:flex-start}
+.fbrow .ic{font-size:17px;line-height:1.2;flex-shrink:0}
+.fbrow .tx{flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:#e7e2f2}
+.fbrow .tx b{display:block;font-size:11.5px;color:var(--dim);font-weight:600;margin-bottom:2px}
+.fbrow .tx span{display:block;overflow-wrap:anywhere}
+.fbempty{color:var(--dim);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -254,6 +265,7 @@ button{font-family:inherit;font-size:inherit}
   </div>
   <nav>
     <span class="live off" id="live"><i></i><span id="liveTxt">демо</span></span>
+    <button class="tbtn" id="fbBtn">💬 Отзыв</button>
     <button class="tbtn" id="rulesBtn">Правила</button>
     <button class="tbtn primary" id="pubBtn">＋ Опубликовать</button>
     <button class="me" id="meBtn" title="Профиль">С</button>
@@ -301,6 +313,12 @@ button{font-family:inherit;font-size:inherit}
 </nav>
 
 <main class="feed" id="feed"></main>
+
+<section class="fbwrap" id="fbwrap" hidden>
+  <h2>Что пишут тестеры</h2>
+  <p class="lead">Три настроения и пара слов — так видно, что чинить и что добавить.</p>
+  <div class="fblist" id="fbList"></div>
+</section>
 <div class="footer">
   Плеяда — прототип. Приложения здесь демонстрационные и бесплатные; продажа, выплаты и проверка авторов — отдельный контур,
   который появится позже. <a href="deck.html" style="color:var(--amber)">Как собрать своё — урок на 24 слайда →</a>
@@ -1107,6 +1125,75 @@ button{font-family:inherit;font-size:inherit}
     if (ME) document.getElementById('meBtn').textContent = ME.name.charAt(0).toUpperCase();
   }
 
+  /* ---------- отзывы тестеров ---------- */
+  const MOODS = { ok: ['😍', 'Всё получилось'], hard: ['🤔', 'Не понял, как'], wish: ['🔥', 'Хочу вот так'] };
+
+  function renderFeedback(list){
+    const box = document.getElementById('fbList');
+    const wrap = document.getElementById('fbwrap');
+    if (!box || !wrap) return;
+    if (!list || !list.length){
+      wrap.hidden = false;
+      box.innerHTML = '<p class="fbempty">Пока пусто. Напиши первым — автор читает всё.</p>';
+      return;
+    }
+    wrap.hidden = false;
+    box.innerHTML = list.slice(0, 9).map(f => {
+      const m = MOODS[f.mood] || MOODS.ok;
+      return '<div class="fbrow"><div class="ic">' + m[0] + '</div><div class="tx">'
+        + '<b>' + esc(f.name || 'Тестер') + (f.app ? ' · ' + esc(f.app) : '') + '</b>'
+        + '<span>' + esc(f.text || m[1]) + '</span></div></div>';
+    }).join('');
+  }
+
+  async function loadFeedback(){
+    try {
+      const r = await api('/api/feedback');
+      renderFeedback(r.feedback);
+    } catch (e) {
+      renderFeedback([]);
+    }
+  }
+
+  function openFeedback(){
+    openModal(
+      '<h2>Отзыв тестера</h2>'
+      + '<p>Что получилось, что сломалось, чего не хватает. Без почты и пароля — только имя.</p>'
+      + '<label>Как всё прошло</label>'
+      + '<div class="acts" id="fmoods" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px">'
+      + Object.keys(MOODS).map((k, i) => '<button class="btn' + (i === 0 ? ' p' : ' ghost') + '" data-m="' + k + '">'
+          + MOODS[k][0] + ' ' + MOODS[k][1] + '</button>').join('')
+      + '</div>'
+      + '<label>Своими словами</label>'
+      + '<textarea id="ftext" maxlength="600" placeholder="Например: хочу в целях удалять цель, а то список растёт"></textarea>'
+      + '<div class="acts"><button class="btn ghost" id="fcancel">Отмена</button>'
+      + '<button class="btn p" id="fgo">Отправить</button></div>'
+    );
+    let mood = 'ok';
+    const btns = Array.from(document.querySelectorAll('#fmoods .btn'));
+    btns.forEach(b => {
+      b.onclick = () => {
+        mood = b.dataset.m;
+        btns.forEach(x => { x.className = 'btn ghost'; });
+        b.className = 'btn p';
+      };
+    });
+    document.getElementById('fcancel').onclick = closeModal;
+    document.getElementById('fgo').onclick = () => {
+      const text = document.getElementById('ftext').value.trim();
+      withMe(async () => {
+        try {
+          await api('/api/feedback', { method: 'POST', body: JSON.stringify({ mood, text, app: 'Плеяда', name: ME.name }) });
+          closeModal();
+          toast('Спасибо! Автор прочитает');
+          loadFeedback();
+        } catch (e) { toast(e.message); }
+      });
+    };
+  }
+
+  document.getElementById('fbBtn').onclick = openFeedback;
+
   /* ---------- запуск ---------- */
   async function boot(){
     render();
@@ -1124,6 +1211,11 @@ button{font-family:inherit;font-size:inherit}
       setInterval(async () => {
         try { const r = await api('/api/presence'); setLive(r.online || 0); } catch (e) {}
       }, 20000);
+      loadFeedback();
+      if (location.hash === '#feedback') setTimeout(() => {
+        const w = document.getElementById('fbwrap');
+        if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 400);
       if (location.hash === '#publish') setTimeout(openPublish, 300);
       if (location.hash === '#chat') setTimeout(openChat, 400);
       const deep = (location.hash || '').match(/^#app=([\w]+)$/);
