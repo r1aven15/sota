@@ -54,6 +54,10 @@ git clone https://github.com/r1aven15/sota && cd sota   # если репози�
   (или ⌘K → «Опубликовать»). Перед отправкой проверяется, что приложение не грузит
   ничего по `http(s)://` (сервер такие отклоняет). Если сервер молчит — отправка
   ждёт в `localStorage['nuklon.outbox']` и уходит сама.
+- **Хостинг:** Railway, один сервис `node server/server.js` — раздаёт и статику, и API.
+  `package.json` + `railway.json` (NIXPACKS, healthcheck `/api/health`).
+  Нужны: Variables `DB_FILE=/data/db.json`, `BACKUP_KEY`, Volume на `/data`, домен.
+  Ссылка `?api=<адрес>` в index.html/hub.html запоминает сервер в localStorage.
 - **Данные:** `GET /api/backup?key=<ключ>` — слепок базы (приложения с HTML, чат,
   отзывы, имена; токены вырезаны). Ключ: `server/backup.key` (в git не попадает).
   Песочница не хостинг: без своего сервера `db.json` живёт только пока жив сервер.
