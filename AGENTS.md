@@ -18,6 +18,14 @@ GRADLE=~/gradle-8.13/bin/gradle ./tools/build-android.sh assembleDebug
 ```
 APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+Скрипты защиты авторства:
+```bash
+./tools/release-apk.sh v0.2.8-android "Название" "Описание"   # релиз + SHA256SUMS.txt
+./tools/provenance.sh                                        # хеши файлов и дата (dist/)
+./tools/make-release-keystore.sh                             # настоящий ключ для магазина (вне репо)
+```
+В каждом APK есть `assets/nuklon/build.json`: коммит, дата сборки, хеши файлов.
+
 Подпись — постоянный тестовый ключ `android/keystore/nuklon-test.jks` (пароль
 `nuklon-test-2026`), он в репозитории намеренно. Менять ключ нельзя: иначе новые сборки
 не установятся поверх старых. Перед публикацией в Play заменить на release-ключ.
