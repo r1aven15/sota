@@ -12,11 +12,16 @@ cp "$ROOT/manifest.json" "$ASSETS/manifest.json"
 cp "$ROOT/sw.js" "$ASSETS/sw.js"
 cp "$ROOT"/icons/*.png "$ASSETS/icons/"
 # Плеяда и урок открываются из НУКЛОНА как обычные страницы
-for page in hub.html deck.html; do
+for page in hub.html deck.html legal.html; do
   [ -f "$ROOT/$page" ] && cp "$ROOT/$page" "$ASSETS/$page"
 done
 # игра, которую оболочка подхватывает при первом запуске
 [ -f "$ROOT/super3dtank.html" ] && cp "$ROOT/super3dtank.html" "$ASSETS/super3dtank.html"
+
+# Отпечаток сборки: связка «APK ↔ коммит ↔ хеши файлов» — доказательство авторства
+COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+SHORT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+python3 "$ROOT/tools/make-build-json.py" "$ASSETS" "$COMMIT" "$SHORT"
 
 cd "$ROOT/android"
 exec "${GRADLE:-gradle}" "${1:-assembleDebug}"

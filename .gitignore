@@ -7,3 +7,6 @@ nuklon-debug.apk
 server/db.json
 server/db.json.tmp
 server/backup.key
+
+# архивы фиксации авторства
+dist/

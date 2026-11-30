@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="author" content="r1aven15">
+<meta name="copyright" content="© 2026 НУКЛОН. Все права защищены.">
+<link rel="license" href="legal.html">
 <meta name="theme-color" content="#07080B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -804,7 +807,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.2.6';
+const APP_VERSION = '0.2.7';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */
@@ -2487,7 +2490,8 @@ function openSettings(){
     </div>
     <div style="margin-top:16px;font-size:11px;color:#5D6375;line-height:1.7">
       НУКЛОН ${esc(nativeVersion() || APP_VERSION)} · среда для твоих приложений<br>
-      Каждое приложение — отдельный нуклон, они общаются через шину событий.
+      Каждое приложение — отдельный нуклон, они общаются через шину событий.<br>
+      © 2026 НУКЛОН · все права защищены · <a href="legal.html" target="_blank" style="color:var(--honey)">авторство и условия</a>
     </div>
     <input type="file" id="stFile" accept=".json,application/json" style="display:none">
     <input type="file" id="stWallInput" accept="image/*" style="display:none">`);

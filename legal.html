@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07080B">
+<meta name="author" content="r1aven15">
+<meta name="copyright" content="© 2026 НУКЛОН. Все права защищены.">
+<meta name="description" content="НУКЛОН и Плеяда: авторство, условия использования, конфиденциальность.">
+<title>НУКЛОН — авторство и условия</title>
+<style>
+:root{--bg:#07080b;--card:#101218;--line:rgba(255,255,255,.09);--txt:#e9ecf4;--muted:#8b93a7;--amber:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,rgba(255,176,32,.10),transparent 70%),var(--bg);
+  color:var(--txt);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:28px 18px 70px}
+.wrap{max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.mark{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff3d6,#ffb020 34%,#ff7a2f 88%);
+  box-shadow:0 0 18px rgba(255,176,32,.45)}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:17px;margin:30px 0 8px;color:var(--amber)}
+p,li{color:#cfd5e3}
+.lead{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0}
+a{color:var(--amber)}
+code{background:rgba(255,255,255,.06);padding:2px 6px;border-radius:6px;font-size:13px}
+.back{display:inline-block;margin-top:26px;padding:10px 16px;border:1px solid rgba(255,176,32,.4);
+  border-radius:999px;color:var(--amber);text-decoration:none;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="mark"></div><b>НУКЛОН</b></div>
+
+  <h1>Авторство и условия использования</h1>
+  <p class="lead">Страница для пользователей, магазинов приложений и проверки авторства.</p>
+
+  <div class="card">
+    <h2>Кто автор</h2>
+    <p>НУКЛОН и сообщество «Плеяда» — проект автора под ником <b>r1aven15</b>.
+    Репозиторий: <a href="https://github.com/r1aven15/sota">github.com/r1aven15/sota</a>.
+    Первый коммит — 27 ноября 2026 года, история изменений открыта.</p>
+    <p>© 2026 НУКЛОН. Все права защищены. Названия «НУКЛОН» и «Плеяда»,
+    код, интерфейс и тексты принадлежат автору.</p>
+  </div>
+
+  <div class="card">
+    <h2>Как проверить, что сборка наша</h2>
+    <ul>
+      <li>официальная ссылка на APK — только
+        <a href="https://github.com/r1aven15/sota/releases/latest">релизы в репозитории</a>;</li>
+      <li>рядом с файлом лежит <code>SHA256SUMS.txt</code> — сверьте хеш;</li>
+      <li>внутри APK есть <code>assets/nuklon/build.json</code> — номер коммита и хеши файлов;</li>
+      <li>подпись APK: SHA-256 сертификата <code>7e0041d1…</code>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Условия использования</h2>
+    <ul>
+      <li>Приложением можно пользоваться бесплатно, в том числе офлайн.</li>
+      <li>Приложения, которые вы создаёте внутри НУКЛОНА, — ваши. Мы не претендуем
+        на их содержимое.</li>
+      <li>Нельзя копировать, перепродавать, публиковать под другим именем или
+        выдавать НУКЛОН за свой продукт, а также вскрывать платные функции.</li>
+      <li>В сообществе запрещены оскорбления, чужие персональные данные и
+        вредоносный код. Нарушения удаляются.</li>
+      <li>Сервис предоставляется «как есть», без гарантии безотказной работы.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Конфиденциальность</h2>
+    <ul>
+      <li>Ваши приложения и данные хранятся в браузере или в памяти телефона.</li>
+      <li>В сообществе сохраняется только имя, которое вы указали сами,
+        и текст ваших сообщений и публикаций. Почта и телефон не запрашиваются.</li>
+      <li>Аналитики и рекламных трекеров нет.</li>
+      <li>Удалить свои данные можно в настройках НУКЛОНА («Сброс»).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Обращения правообладателей</h2>
+    <p>Если вы считаете, что ваши права нарушены, или вам нужно подтверждение
+    авторства — напишите через
+    <a href="https://github.com/r1aven15/sota/issues">issues репозитория</a>.
+    Ответ с документами: свидетельство о регистрации программы, хеши релизов,
+    подпись сборки.</p>
+  </div>
+
+  <a class="back" href="./index.html">← Открыть НУКЛОН</a>
+</div>
+</body>
+</html>
