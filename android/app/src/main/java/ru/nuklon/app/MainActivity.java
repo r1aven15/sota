@@ -188,6 +188,16 @@ public class MainActivity extends Activity {
 
   /** Мост для сохранения файлов: в WebView blob-скачивание не работает. */
   private class NativeBridge {
+    /** Версия оболочки — страница показывает её и сверяет с последним релизом. */
+    @JavascriptInterface
+    public String getVersion() {
+      try {
+        return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+      } catch (Exception e) {
+        return "";
+      }
+    }
+
     @JavascriptInterface
     public String saveFile(String name, String content) {
       try {

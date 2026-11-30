@@ -790,6 +790,16 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
+const APP_VERSION = '0.2.5';
+const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
+const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
+/* В APK версию знает оболочка, в браузере — константа в этом файле. */
+const nativeVersion = () => { try { return (window.NuklonNative && window.NuklonNative.getVersion && window.NuklonNative.getVersion()) || ''; } catch(e){ return ''; } };
+const cmpVer = (a,b) => {
+  const A = String(a).split('.').map(n=>parseInt(n,10)||0), B = String(b).split('.').map(n=>parseInt(n,10)||0);
+  for(let i=0;i<3;i++){ const d=(A[i]||0)-(B[i]||0); if(d) return d>0?1:-1; }
+  return 0;
+};
 const hhmm = () => new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 const isMobile = () => window.innerWidth <= 720;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
@@ -2435,6 +2445,11 @@ function openSettings(){
       <button class="btn ghost" id="stExp">Экспорт</button>
       <button class="btn ghost" id="stImp">Импорт</button>
     </div>
+    <div class="perm" style="margin-top:16px"><div class="p-ic">📱</div><div><b>Приложение на телефон</b><span id="stApkState">НУКЛОН ${esc(APP_VERSION)}</span></div></div>
+    <div class="acts" style="justify-content:flex-start;margin-top:6px;gap:8px">
+      <a class="btn ghost sm" id="stApkGet" href="${APK_URL}" target="_blank" rel="noopener">Скачать APK</a>
+      <button class="btn ghost sm" id="stApkCheck">Проверить обновление</button>
+    </div>
     <div class="perm" style="margin-top:16px"><div class="p-ic">📦</div><div><b>Приложений на столе: ${APPS.length}</b><span>Данные занимают место в браузере</span></div></div>
     <div class="acts" style="justify-content:space-between">
       <button class="btn danger" id="stWipe">Сбросить всё</button>
@@ -2445,7 +2460,7 @@ function openSettings(){
       <button class="btn ghost sm" id="stProBtn">Демо Pro</button>
     </div>
     <div style="margin-top:16px;font-size:11px;color:#5D6375;line-height:1.7">
-      НУКЛОН v2 · среда для твоих приложений<br>
+      НУКЛОН ${esc(nativeVersion() || APP_VERSION)} · среда для твоих приложений<br>
       Каждое приложение — отдельный нуклон, они общаются через шину событий.
     </div>
     <input type="file" id="stFile" accept=".json,application/json" style="display:none">
@@ -2453,6 +2468,36 @@ function openSettings(){
 
   $('#stOk').onclick = closeSheet;
   $('#stExp').onclick = exportAll;
+
+  const apkState = $('#stApkState'), apkCheck = $('#stApkCheck');
+  const apkMine = nativeVersion() || APP_VERSION;
+  const apkBase = 'НУКЛОН ' + apkMine + (nativeVersion() ? ' · приложение' : ' · веб-версия');
+  apkState.textContent = apkBase;
+  apkCheck.onclick = async () => {
+    apkCheck.disabled = true;
+    apkCheck.textContent = 'Проверяю…';
+    try {
+      const r = await fetch(REL_API, { cache:'no-store' });
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const rel = await r.json();
+      const m = String(rel.tag_name || '').match(/\d+\.\d+\.\d+/);
+      const latest = m ? m[0] : '';
+      if(latest && cmpVer(latest, apkMine) > 0){
+        apkState.textContent = apkBase + ' · вышла ' + latest;
+        apkCheck.textContent = 'Обновить до ' + latest;
+        apkCheck.disabled = false;
+        apkCheck.onclick = () => window.open(APK_URL, '_blank');
+        toast('Есть обновление', 'НУКЛОН ' + latest + ' — скачай APK и поставь поверх', '📱', 6000);
+      }else{
+        apkState.textContent = apkBase + ' · свежая версия';
+        apkCheck.textContent = 'Обновлений нет';
+      }
+    }catch(e){
+      apkState.textContent = apkBase + ' · проверить не вышло';
+      apkCheck.textContent = 'Проверить ещё раз';
+      apkCheck.disabled = false;
+    }
+  };
   const proState = $('#stProState'), proBtn = $('#stProBtn');
   const syncPro = ()=>{
     proState.textContent = isPro() ? 'Pro (демо)' : 'Бесплатная версия';
