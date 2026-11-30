@@ -807,7 +807,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.2.7';
+const APP_VERSION = '0.2.8';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */
@@ -1151,6 +1151,7 @@ const winIcons = {
 async function openApp(appId){
   const app = APPS.find(a=>a.id===appId);
   if(!app) return;
+  if(app.page) return openPage(app.page, app.name, app.icon, {w:app.w, h:app.h});
   const ex = [...instances.values()].find(i=>i.appId===appId);
   if(ex){ focusWin(ex); return; }
 
@@ -1249,7 +1250,7 @@ function openPage(url, title, icon, size){
 
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads');
-  frame.setAttribute('allow','autoplay; fullscreen');
+  frame.setAttribute('allow','autoplay; fullscreen; pointer-lock; gamepad');
   frame.src = url;
   win.querySelector('.win-body').appendChild(frame);
   $('#wins').appendChild(win);
@@ -2179,16 +2180,25 @@ async function seedBuiltins(){
 /* Игра, которая едет вместе с НУКЛОНом: лежит рядом файлом, при первом запуске попадает на стол */
 async function seedShipped(){
   try{
-    if(APPS.some(function(a){ return a.id === 'ship.tank'; })) return;
+    const have = APPS.find(function(a){ return a.id === 'ship.tank'; });
+    if(have){
+      // старые сборки держали игру внутри приложения — переводим на полную версию файлом
+      if(!have.page){
+        have.page = 'games/neon-tank/index.html';
+        have.desc = 'Полная 3D-арена: три режима, боты, сетевой бой. WASD и мышь или стики.';
+        await Store.saveApp(have);
+        renderDesk();
+      }
+      return;
+    }
     if(await Store.meta('rm.ship.tank', false)) return;
-    const r = await fetch('super3dtank.html', {cache:'no-store'});
+    const r = await fetch('games/neon-tank/index.html', {method:'HEAD', cache:'no-store'});
     if(!r.ok) return;
-    const html = await r.text();
-    if(!html || html.length < 3000) return;
     const app = {
-      id:'ship.tank', name:'NEON TANK 3D', icon:'🎮', kind:'html', html:html,
-      desc:'Неоновая 3D-арена: WASD и мышь на ноутбуке, стики на телефоне.',
-      w:960, h:720, trusted:false, perms:['bus','notify'], created:Date.now()
+      id:'ship.tank', name:'NEON TANK 3D', icon:'🎮', kind:'page',
+      page:'games/neon-tank/index.html',
+      desc:'Полная 3D-арена: три режима, боты, сетевой бой. WASD и мышь или стики.',
+      w:1100, h:760, trusted:true, perms:['bus','notify'], created:Date.now()
     };
     await Store.saveApp(app);
     APPS.push(app);

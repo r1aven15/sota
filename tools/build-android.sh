@@ -15,8 +15,11 @@ cp "$ROOT"/icons/*.png "$ASSETS/icons/"
 for page in hub.html deck.html legal.html; do
   [ -f "$ROOT/$page" ] && cp "$ROOT/$page" "$ASSETS/$page"
 done
-# игра, которую оболочка подхватывает при первом запуске
-[ -f "$ROOT/super3dtank.html" ] && cp "$ROOT/super3dtank.html" "$ASSETS/super3dtank.html"
+# NEON TANK 3D целиком: страница + движки рядом, чтобы работало офлайн
+if [ -d "$ROOT/games/neon-tank" ]; then
+  mkdir -p "$ASSETS/games/neon-tank"
+  cp "$ROOT"/games/neon-tank/* "$ASSETS/games/neon-tank/"
+fi
 
 # Отпечаток сборки: связка «APK ↔ коммит ↔ хеши файлов» — доказательство авторства
 COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
