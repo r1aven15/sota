@@ -25,7 +25,19 @@ html{scroll-behavior:smooth}
 @keyframes hubIn{from{opacity:0}to{opacity:1}}
 @keyframes hubOut{to{opacity:0}}
 html.embed .top,html.embed .hero{display:none}
-html.embed .tabs{padding-top:14px}
+/* В окне НУКЛОНА нет верхней шапки — даём свою полоску, иначе не видно, где чат */
+.ebar{display:none}
+html.embed .ebar{display:flex;align-items:center;gap:10px;padding:12px 16px 2px;flex-wrap:wrap}
+html.embed .ebar .eb-t{font-family:var(--display);font-size:15px;letter-spacing:.01em}
+html.embed .ebar .eb-sub{font-size:11.5px;color:var(--muted)}
+html.embed .ebar .sp{flex:1}
+html.embed .ebar .eb-btn{
+  border:1px solid rgba(255,179,71,.4);background:rgba(255,179,71,.12);color:var(--amber);
+  border-radius:999px;padding:6px 13px;font:600 12.5px var(--body);cursor:pointer;transition:.15s;
+}
+html.embed .ebar .eb-btn:hover{background:rgba(255,179,71,.24)}
+html.embed .ebar .eb-btn.ghost{background:transparent;border-color:var(--line2);color:var(--muted)}
+html.embed .tabs{padding-top:10px}
 html.embed .feed{padding-bottom:40px}
 html.embed{scrollbar-width:thin;scrollbar-color:#2f2f3a transparent}
 html.embed ::-webkit-scrollbar{width:9px;height:9px}
@@ -315,6 +327,14 @@ button{font-family:inherit;font-size:inherit}
     </svg>
   </div>
 </section>
+
+<div class="ebar" id="ebar">
+  <span class="eb-t">🌌 Плеяда</span>
+  <span class="eb-sub">сообщество: приложения, чат, отзывы</span>
+  <span class="sp"></span>
+  <button class="eb-btn" id="ebChat">Чат сообщества</button>
+  <button class="eb-btn ghost" id="ebLesson">Урок</button>
+</div>
 
 <nav class="tabs" id="tabs">
   <button class="tab on" data-f="all">Все</button>
@@ -1153,6 +1173,10 @@ button{font-family:inherit;font-size:inherit}
 
   function bindChat(){
     document.getElementById('fab').onclick = openChat;
+    const ebChat = document.getElementById('ebChat');
+    if (ebChat) ebChat.onclick = openChat;
+    const ebLesson = document.getElementById('ebLesson');
+    if (ebLesson) ebLesson.onclick = () => window.open('deck.html', '_blank');
     document.getElementById('dockX').onclick = closeChat;
     document.querySelectorAll('.rooms button').forEach(b => {
       b.onclick = () => {

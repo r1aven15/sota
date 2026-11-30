@@ -121,6 +121,16 @@ input,textarea,select{font:inherit;color:inherit}
 .ico:hover{background:rgba(var(--w),.07);color:var(--text);border-color:var(--line)}
 .ico:active{transform:scale(.94)}
 .ico.on{background:rgba(255,176,32,.14);color:var(--honey);border-color:rgba(255,176,32,.3)}
+/* Сообщество — единственный вход в Плеяду, поэтому не иконка, а подписанная кнопка */
+#socBtn.soc{
+  width:auto; min-width:38px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  color:var(--honey); background:rgba(255,176,32,.10); border-color:rgba(255,176,32,.34);
+  font-size:13px; font-weight:600; white-space:nowrap;
+}
+#socBtn.soc:hover{background:rgba(255,176,32,.2); color:var(--honey); border-color:rgba(255,176,32,.55)}
+#socBtn .soc-ic{font-size:15px; line-height:1}
+.dk-soc{background:linear-gradient(150deg,rgba(255,176,32,.34),rgba(255,138,61,.14))}
+.dk-soc span{font-size:17px}
 .badge{
   position:absolute;top:6px;right:6px;min-width:15px;height:15px;border-radius:8px;
   background:linear-gradient(150deg,var(--honey2),var(--ember));color:#1A1000;
@@ -477,6 +487,10 @@ body.linking .tile{touch-action:none}
   .card h2{font-size:17px}
   .card .lead{font-size:12.5px}
 }
+@media (max-width:1020px){
+  #socBtn .soc-t{display:none}
+  #socBtn.soc{width:38px; padding:0}
+}
 @media (max-width:360px){
   .word{display:none}
   #bar{gap:4px}
@@ -668,8 +682,8 @@ body.fs-menu #fmenu{transform:none}
     <button class="ico" id="addBtn" title="Добавить приложение">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="ico" id="socBtn" title="Сообщество: каталог, обмен, проекты">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16.5 5.2a3.2 3.2 0 0 1 0 6"/><path d="M18 14.6c1.9.8 3 2.6 3 5.4"/></svg>
+    <button class="ico soc" id="socBtn" title="Открыть сообщество — Плеяда: приложения и чат">
+      <span class="soc-ic">🌌</span><span class="soc-t">Сообщество</span>
     </button>
     <button class="ico" id="setBtn" title="Настройки">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
@@ -790,7 +804,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.2.5';
+const APP_VERSION = '0.2.6';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */
@@ -1059,6 +1073,13 @@ function renderDock(){
   const dock = $('#dock');
   const running = [...instances.values()];
   dock.innerHTML = '';
+  const soc = document.createElement('div');
+  soc.className = 'dk dk-soc';
+  soc.title = 'Сообщество: Плеяда — приложения и чат';
+  soc.innerHTML = '<span>🌌</span>';
+  soc.onclick = ()=> openPage('hub.html?embed=1','Плеяда · сообщество','🌌');
+  dock.appendChild(soc);
+  dock.insertAdjacentHTML('beforeend','<div class="dock-sep"></div>');
   running.forEach(inst=>{
     const d = document.createElement('div');
     d.className = 'dk run';
@@ -2182,7 +2203,8 @@ const ACTIONS = [
   { ic:'📥', t:'Импорт резервной копии', s:'Восстановить из файла', k:'', run:()=>importAll() },
   { ic:'🔔', t:'Уведомления',          s:'Всё важное от приложений', k:'', run:()=>openNotes() },
   { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
-  { ic:'🌌', t:'Плеяда: сообщество', s:'Приложения других людей', k:'', run:()=>openPage('hub.html?embed=1','Плеяда · сообщество','🌌') },
+  { ic:'🌌', t:'Сообщество: Плеяда', s:'Каталог приложений и чат', k:'плеяда сообщество чат', run:()=>openPage('hub.html?embed=1','Плеяда · сообщество','🌌') },
+  { ic:'🔁', t:'Обмен нуклонами', s:'Лента, проекты, импорт и профиль', k:'обмен проекты', run:()=>openCommunity('feed') },
   { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.SotaShare && window.SotaShare.publishPicker()); } else if(window.SotaShare) window.SotaShare.publishPicker(); } },
   { ic:'💬', t:'Отзыв тестера',        s:'Что получилось, что сломалось, чего хочется', k:'', run:()=>{ if(window.SotaShare) window.SotaShare.feedback(''); } },
   { ic:'⚙️', t:'Настройки',            s:'Данные, сброс, о программе', k:'', run:()=>openSettings() }
@@ -2450,6 +2472,10 @@ function openSettings(){
       <a class="btn ghost sm" id="stApkGet" href="${APK_URL}" target="_blank" rel="noopener">Скачать APK</a>
       <button class="btn ghost sm" id="stApkCheck">Проверить обновление</button>
     </div>
+    <div class="perm" style="margin-top:16px"><div class="p-ic">🌌</div><div><b>Сообщество</b><span>Плеяда: приложения других людей, чат, отзывы</span></div></div>
+    <div class="acts" style="justify-content:flex-start;margin-top:6px;gap:8px">
+      <button class="btn ghost sm" id="stSoc">Открыть Плеяду</button>
+    </div>
     <div class="perm" style="margin-top:16px"><div class="p-ic">📦</div><div><b>Приложений на столе: ${APPS.length}</b><span>Данные занимают место в браузере</span></div></div>
     <div class="acts" style="justify-content:space-between">
       <button class="btn danger" id="stWipe">Сбросить всё</button>
@@ -2468,6 +2494,8 @@ function openSettings(){
 
   $('#stOk').onclick = closeSheet;
   $('#stExp').onclick = exportAll;
+
+  $('#stSoc').onclick = () => { closeSheet(); openPage('hub.html?embed=1','Плеяда · сообщество','🌌'); };
 
   const apkState = $('#stApkState'), apkCheck = $('#stApkCheck');
   const apkMine = nativeVersion() || APP_VERSION;
@@ -3396,7 +3424,7 @@ window.addEventListener('unhandledrejection', function(ev){ fatal(ev.reason); })
   Object.assign(window.SotaShare, { install: installPayload, b64e, b64d, parse: parseInput });
 
   const socBtn = document.getElementById('socBtn');
-  if(socBtn) socBtn.onclick = ()=> openCommunity('feed');
+  if(socBtn) socBtn.onclick = ()=> openPage('hub.html?embed=1','Плеяда · сообщество','🌌');
 })();
 </script>
 <script>
