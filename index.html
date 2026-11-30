@@ -2207,6 +2207,7 @@ const ACTIONS = [
   { ic:'🔔', t:'Уведомления',          s:'Всё важное от приложений', k:'', run:()=>openNotes() },
   { ic:'🎓', t:'Урок: собери своё приложение', s:'24 слайда о вайб-кодинге', k:'', run:()=>window.open('deck.html','_blank','noopener') },
   { ic:'🌌', t:'Сообщество: Плеяда', s:'Каталог приложений и чат', k:'плеяда сообщество чат', run:()=>openPage('hub.html?embed=1','Плеяда · сообщество','🌌') },
+  { ic:'🏫', t:'Плеяда в классе', s:'Урок на 45 минут для школ и кружков', k:'школа учитель урок пилот', run:()=>window.open('pilot.html','_blank') },
   { ic:'🔁', t:'Обмен нуклонами', s:'Лента, проекты, импорт и профиль', k:'обмен проекты', run:()=>openCommunity('feed') },
   { ic:'📤', t:'Опубликовать в Плеяде', s:'Поделиться приложением — в Pro', k:'', run:()=>{ if(!isPro()){ openPaywall(()=>window.SotaShare && window.SotaShare.publishPicker()); } else if(window.SotaShare) window.SotaShare.publishPicker(); } },
   { ic:'💬', t:'Отзыв тестера',        s:'Что получилось, что сломалось, чего хочется', k:'', run:()=>{ if(window.SotaShare) window.SotaShare.feedback(''); } },
@@ -2488,6 +2489,12 @@ function openSettings(){
     <div class="acts" style="justify-content:flex-start;margin-top:6px">
       <button class="btn ghost sm" id="stProBtn">Демо Pro</button>
     </div>
+    <div class="perm" style="margin-top:16px"><div class="p-ic">🎟</div><div><b>Код тестировщика</b><span>Если вы из школы или кружка на пилоте — вставьте код, он сохранится и даст скидку позже</span></div></div>
+    <div class="acts" style="justify-content:flex-start;margin-top:6px;gap:8px">
+      <input id="stPilot" placeholder="ПИЛОТ-…" autocomplete="off" spellcheck="false"
+        style="flex:1;min-width:150px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font:13px inherit">
+      <button class="btn ghost sm" id="stPilotSave">Сохранить</button>
+    </div>
     <div style="margin-top:16px;font-size:11px;color:#5D6375;line-height:1.7">
       НУКЛОН ${esc(nativeVersion() || APP_VERSION)} · среда для твоих приложений<br>
       Каждое приложение — отдельный нуклон, они общаются через шину событий.<br>
@@ -2530,6 +2537,16 @@ function openSettings(){
       apkCheck.disabled = false;
     }
   };
+  const pilotIn = $('#stPilot'), pilotSave = $('#stPilotSave');
+  pilotIn.value = localStorage.getItem('nuklon.pilot') || '';
+  pilotSave.onclick = () => {
+    const code = pilotIn.value.trim().toUpperCase();
+    if (!code) { localStorage.removeItem('nuklon.pilot'); toast('Код тестировщика убран'); return; }
+    if (!/^ПИЛОТ|^PILOT|^[A-ZА-Я0-9-]{6,}$/.test(code)) { toast('Код выглядит странно — проверьте'); return; }
+    localStorage.setItem('nuklon.pilot', code);
+    toast('Код сохранён: ' + code);
+  };
+
   const proState = $('#stProState'), proBtn = $('#stProBtn');
   const syncPro = ()=>{
     proState.textContent = isPro() ? 'Pro (демо)' : 'Бесплатная версия';
