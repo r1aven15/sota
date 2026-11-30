@@ -807,7 +807,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.2.8';
+const APP_VERSION = '0.2.9';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */

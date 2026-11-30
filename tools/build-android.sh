@@ -18,7 +18,7 @@ done
 # NEON TANK 3D целиком: страница + движки рядом, чтобы работало офлайн
 if [ -d "$ROOT/games/neon-tank" ]; then
   mkdir -p "$ASSETS/games/neon-tank"
-  cp "$ROOT"/games/neon-tank/* "$ASSETS/games/neon-tank/"
+  cp -R "$ROOT"/games/neon-tank/. "$ASSETS/games/neon-tank/"
 fi
 
 # Отпечаток сборки: связка «APK ↔ коммит ↔ хеши файлов» — доказательство авторства

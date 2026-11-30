@@ -16,8 +16,8 @@ android {
     applicationId = "ru.nuklon.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 10
-    versionName = "0.2.8"
+    versionCode = 11
+    versionName = "0.2.9"
   }
 
   // Постоянный тестовый ключ, чтобы новые сборки ставились поверх старых.
