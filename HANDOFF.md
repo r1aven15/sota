@@ -33,6 +33,9 @@ git clone https://github.com/r1aven15/sota && cd sota   # если репози�
 - Урок вайб-кодинга: `deck.html` (24 слайда, стрелки/пробел, N — заметки ведущего)
 - Презентация проекта: `deck-pitch.html`
 - Плеяда (сообщество): `hub.html` — лента с живыми превью, промпты авторов, публикация только бесплатных приложений и только в Pro
+- Страница «поставить на телефон»: `install.html` — одна ссылка для детей:
+  «Открыть НУКЛОН» и «Установить приложение (APK)» (на Android), для iPhone —
+  подсказка «на экран Домой». Внутри APK та же страница предлагает «Обновить».
 - Подписка: `localStorage['nuklon.pro']='1'` включает демо Pro (общее для `index.html` и `hub.html`); без него экспорт и публикация закрыты пейволом
 - Документы: `README.md` (возможности по версиям), `ROADMAP.md` (план запуска),
   `BUSINESS.md` (экономика), `NAMES.md` (проверка названия)
@@ -66,8 +69,20 @@ git clone https://github.com/r1aven15/sota && cd sota   # если репози�
 - **Данные:** `GET /api/backup?key=<ключ>` — слепок базы (приложения с HTML, чат,
   отзывы, имена; токены вырезаны). Ключ: `server/backup.key` (в git не попадает).
   Песочница не хостинг: без своего сервера `db.json` живёт только пока жив сервер.
-- **APK 0.2.3** (`v0.2.3-android`, versionCode 5): внутри `hub.html` и `deck.html`,
-  поэтому «Плеяда» из НУКЛОНА на телефоне больше не даёт 404.
+- **APK 0.2.5** (`v0.2.5-android`, versionCode 7): внутри `index.html`, `hub.html`,
+  `deck.html`, `sw.js`, иконки и игра. «Плеяда» открывается окном внутри приложения.
+  Постоянная ссылка на файл: `https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk`
+  Подпись не менялась с 0.2.2, поэтому новая версия ставится поверх без удаления.
+- **Проверка обновлений в приложении:** Настройки → «Приложение на телефон» →
+  «Проверить обновление». Страница берёт версию оболочки через
+  `NuklonNative.getVersion()` (в браузере — `APP_VERSION` в `index.html`) и сверяет
+  с `api.github.com/.../releases/latest`. Новая версия → кнопка «Обновить до X».
+- **Сборка APK в песочнице:** `sudo apt-get install openjdk-21-jdk-headless`,
+  Gradle 8.13 в `/opt/gradle`, Android SDK в `/opt/android-sdk`
+  (`sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"`,
+  каталог должен принадлежать текущему пользователю). Затем
+  `ANDROID_HOME=/opt/android-sdk ./tools/build-android.sh assembleDebug`.
+  Релиз: `POST /repos/r1aven15/sota/releases`, затем `POST uploads.github.com/.../assets?name=nuklon-debug.apk`.
 - **Отзывы тестеров:** правый клик по Нуклону → «💬 Отзыв об этом приложении», ⌘K →
   «Отзыв тестера», в Плеяде кнопка «💬 Отзыв» и раздел «Что пишут тестеры»
   (`hub.html#feedback`). Три настроения + текст, `POST/GET /api/feedback`, без почты.
