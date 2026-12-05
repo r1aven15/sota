@@ -237,6 +237,12 @@ input,textarea,select{font:inherit;color:inherit}
 .dk-add{background:linear-gradient(150deg,rgba(255,176,32,.34),rgba(255,138,61,.16));}
 .dk-add span{color:var(--honey);font-size:19px;font-weight:300}
 .dock-sep{width:1px;height:26px;background:var(--line2);margin:0 2px;flex-shrink:0}
+/* Док уезжает вниз, когда открыто окно: иначе он закрывает низ приложения,
+   чат и кнопки игры. На телефоне окно занимает весь экран до края, на десктопе
+   док прячется у развёрнутого окна. */
+#dock{transition:opacity .2s ease, transform .22s cubic-bezier(.3,.9,.3,1)}
+@media (max-width:720px){body.has-win #dock{opacity:0;transform:translate(-50%,140%);pointer-events:none}}
+body.has-max #dock{opacity:0;transform:translate(-50%,140%);pointer-events:none}
 
 /* ============ WINDOWS ============ */
 #wins{position:fixed;inset:0;pointer-events:none;z-index:30}
@@ -807,7 +813,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.2.9';
+const APP_VERSION = '0.3.0';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */
@@ -1072,9 +1078,17 @@ function layoutDesk(){
 }
 
 /* ---------------- DOCK ---------------- */
+/* Док нужен только на столе: пока открыто окно, он закрывал низ приложения. */
+function syncWinChrome(){
+  const vis = [...instances.values()].filter(i => i.win.style.display !== 'none');
+  document.body.classList.toggle('has-win', vis.length > 0);
+  document.body.classList.toggle('has-max', vis.some(i => i.win.dataset.max === '1'));
+}
+
 function renderDock(){
   const dock = $('#dock');
   const running = [...instances.values()];
+  syncWinChrome();
   dock.innerHTML = '';
   const soc = document.createElement('div');
   soc.className = 'dk dk-soc';
@@ -1311,6 +1325,7 @@ function toggleMax(inst){
       win.style.left='0'; win.style.top='0'; win.style.width='100%'; win.style.height='100%';
     }
   }
+  syncWinChrome();
 }
 
 /* ---------------- ПОЛНЫЙ ЭКРАН И БОКОВОЕ МЕНЮ ---------------- */
