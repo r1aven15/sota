@@ -96,7 +96,6 @@ function json(res, code, obj) {
     'access-control-allow-headers': 'content-type,x-token',
     'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
     'access-control-max-age': '86400',
-    'access-control-allow-methods': 'GET,POST,OPTIONS',
     'content-length': Buffer.byteLength(body)
   });
   res.end(body);
