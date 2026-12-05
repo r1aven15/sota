@@ -22,6 +22,12 @@ const BACKUP_KEY = process.env.BACKUP_KEY || (() => {
 })();
 const MAX_BODY = 1.5 * 1024 * 1024;
 
+/* Коды доступа. Пусто — значит выключено (как было до этого). */
+const JOIN_CODE = process.env.JOIN_CODE || '';
+const ADMIN_CODE = process.env.ADMIN_CODE || '';
+const normCode = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
+const gateOn = () => !!normCode(JOIN_CODE);
+
 /* ---------------- хранилище ---------------- */
 
 let db = { users: {}, apps: [], chat: { lobby: [], help: [] }, feedback: [], seeded: false, seq: 1 };
@@ -144,6 +150,11 @@ function user(req) {
   return u ? { token, name: u.name } : null;
 }
 
+const isAdmin = req => {
+  const u = user(req);
+  return !!(u && db.users[u.token] && db.users[u.token].admin);
+};
+
 const online = () => Object.values(db.users).filter(u => now() - (u.seen || 0) < 90000).length;
 
 /* ---------------- статика ---------------- */
@@ -199,12 +210,15 @@ async function api(req, res, url) {
 
   if (m === 'OPTIONS') return json(res, 204, {});
 
-  if (p === '/api/health') return json(res, 200, { ok: true, online: online(), apps: db.apps.length, ts: now() });
+  if (p === '/api/health') return json(res, 200, { ok: true, online: online(), apps: db.apps.length, gate: gateOn(), ts: now() });
 
   if (p === '/api/join' && m === 'POST') {
     const body = await readBody(req);
     const name = clean(body.name, 24);
     if (name.length < 2) return json(res, 400, { error: 'Имя хотя бы из двух букв' });
+    if (gateOn() && normCode(body.code) !== normCode(JOIN_CODE)) {
+      return json(res, 403, { error: 'Код не подходит. Спроси код у учителя.' });
+    }
     const token = crypto.randomBytes(18).toString('hex');
     db.users[token] = { name, created: now(), seen: now() };
     save();
@@ -214,10 +228,24 @@ async function api(req, res, url) {
   if (p === '/api/me') {
     const u = user(req);
     if (!u) return json(res, 401, { error: 'Нужно представиться' });
-    return json(res, 200, { name: u.name, online: online() });
+    return json(res, 200, { name: u.name, online: online(), admin: !!db.users[u.token].admin, gate: gateOn() });
   }
 
   if (p === '/api/presence') return json(res, 200, { online: online() });
+
+  /* Вход хозяина: один раз вводит код — и может удалять. Код живёт в переменной окружения. */
+  if (p === '/api/admin' && m === 'POST') {
+    const u = user(req);
+    if (!u) return json(res, 401, { error: 'Сначала представься' });
+    if (!normCode(ADMIN_CODE)) return json(res, 503, { error: 'Код хозяина не задан на сервере' });
+    if (!allow(u.token, 1000, 8)) return json(res, 429, { error: 'Слишком часто' });
+    const body = await readBody(req);
+    if (normCode(body.code) !== normCode(ADMIN_CODE)) return json(res, 403, { error: 'Код не подходит' });
+    db.users[u.token].admin = true;
+    db.users[u.token].seen = now();
+    save();
+    return json(res, 200, { admin: true, name: u.name });
+  }
 
   /* Загрузить слепок обратно (переезд на новый сервер). Тот же ключ, что у выгрузки. */
   if (p === '/api/restore' && m === 'POST') {
@@ -268,6 +296,7 @@ async function api(req, res, url) {
 
   /* Отзывы тестеров: три настроения + свободный текст. Автор читает их в Плеяде. */
   if (p === '/api/feedback' && m === 'GET') {
+    if (gateOn() && !user(req)) return json(res, 401, { error: 'Нужен код входа' });
     return json(res, 200, {
       feedback: db.feedback.slice(-100).reverse().map(f => ({
         id: f.id, mood: f.mood, text: f.text, app: f.app, name: f.name, at: f.at
@@ -298,6 +327,7 @@ async function api(req, res, url) {
 
   if (p === '/api/apps' && m === 'GET') {
     const u = user(req);
+    if (gateOn() && !u) return json(res, 401, { error: 'Нужен код входа' });
     return json(res, 200, {
       apps: db.apps.map(a => ({
         id: a.id, name: a.name, icon: a.icon, author: a.author, tags: a.tags,
@@ -410,6 +440,7 @@ async function api(req, res, url) {
   if (mm) {
     const room = mm[1];
     if (m === 'GET') {
+      if (gateOn() && !user(req)) return json(res, 401, { error: 'Нужен код входа' });
       const since = Number(url.searchParams.get('since') || 0);
       const all = db.chat[room] || [];
       return json(res, 200, { messages: since ? all.filter(x => x.at > since) : all.slice(-80) });
@@ -441,6 +472,56 @@ async function api(req, res, url) {
     streams.add(res);
     req.on('close', () => streams.delete(res));
     return;
+  }
+
+  /* ---- модерация: только хозяин ---- */
+
+  let md = p.match(/^\/api\/chat\/(lobby|help)\/([\w]+)$/);
+  if (md && m === 'DELETE') {
+    if (!isAdmin(req)) return json(res, 403, { error: 'Только хозяин может удалять' });
+    const room = md[1], id = md[2];
+    const arr = db.chat[room] || [];
+    const i = arr.findIndex(x => x.id === id);
+    if (i < 0) return json(res, 404, { error: 'Уже удалено' });
+    arr.splice(i, 1);
+    save();
+    broadcast({ type: 'chat-delete', room, id });
+    return json(res, 200, { ok: true });
+  }
+
+  md = p.match(/^\/api\/apps\/([\w]+)\/comments\/([\w]+)$/);
+  if (md && m === 'DELETE') {
+    if (!isAdmin(req)) return json(res, 403, { error: 'Только хозяин может удалять' });
+    const app = db.apps.find(a => a.id === md[1]);
+    if (!app) return json(res, 404, { error: 'Нет такого приложения' });
+    healApp(app);
+    const i = app.comments.findIndex(c => c.id === md[2]);
+    if (i < 0) return json(res, 404, { error: 'Уже удалено' });
+    app.comments.splice(i, 1);
+    save();
+    broadcast({ type: 'comment-delete', app: app.id, id: md[2] });
+    return json(res, 200, { ok: true });
+  }
+
+  md = p.match(/^\/api\/feedback\/([\w]+)$/);
+  if (md && m === 'DELETE') {
+    if (!isAdmin(req)) return json(res, 403, { error: 'Только хозяин может удалять' });
+    const i = db.feedback.findIndex(f => f.id === md[1]);
+    if (i < 0) return json(res, 404, { error: 'Уже удалено' });
+    db.feedback.splice(i, 1);
+    save();
+    return json(res, 200, { ok: true });
+  }
+
+  md = p.match(/^\/api\/apps\/([\w]+)$/);
+  if (md && m === 'DELETE') {
+    if (!isAdmin(req)) return json(res, 403, { error: 'Только хозяин может удалять' });
+    const i = db.apps.findIndex(a => a.id === md[1]);
+    if (i < 0) return json(res, 404, { error: 'Нет такого приложения' });
+    db.apps.splice(i, 1);
+    save();
+    broadcast({ type: 'app-delete', id: md[1] });
+    return json(res, 200, { ok: true });
   }
 
   return json(res, 404, { error: 'Нет такого метода' });

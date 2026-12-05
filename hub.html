@@ -261,6 +261,11 @@ button{font-family:inherit;font-size:inherit}
 .msg.mine .nm{color:var(--mint)}
 .msg.sys{margin:0 auto 10px;background:transparent;border:0;color:var(--dim);font-size:11.5px;text-align:center}
 .tm{font-size:10px;color:var(--dim);margin-left:6px;font-weight:400}
+.msg .del{float:right;margin-left:8px;background:none;border:0;padding:0 2px;color:#ff6b8b;
+  cursor:pointer;font-size:12px;opacity:.65;line-height:1}
+.msg .del:hover{opacity:1}
+.comment .del{background:none;border:0;padding:0 2px;color:#ff6b8b;cursor:pointer;font-size:12px;opacity:.65}
+.comment .del:hover{opacity:1}
 .cin{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#0b0914}
 .cin input{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
   background:rgba(255,255,255,.05);color:var(--paper);font:inherit;outline:none}
@@ -656,7 +661,7 @@ button{font-family:inherit;font-size:inherit}
   async function loadComments(a){
     try {
       const r = await api('/api/apps/' + a.id + '/comments');
-      a.comments = r.comments.map(c => ({ n: c.name, t: c.text }));
+      a.comments = r.comments.map(c => ({ id: c.id, n: c.name, t: c.text }));
       a.cCount = r.count;
       if (panelApp === a && panelDraw) panelDraw();
       render();
@@ -680,6 +685,16 @@ button{font-family:inherit;font-size:inherit}
         await loadComments(a);
       } catch (e) { toast(e.message); }
     });
+  }
+
+  async function deleteComment(a, id){
+    if (!a || !id) return;
+    try {
+      await api('/api/apps/' + a.id + '/comments/' + id, { method: 'DELETE' });
+      a.comments = (a.comments || []).filter(c => c.id !== id);
+      if (panelDraw) panelDraw();
+      toast('Удалено');
+    } catch (e) { toast(e.message); }
   }
 
   function openPanel(id){
@@ -718,7 +733,9 @@ button{font-family:inherit;font-size:inherit}
       const box = document.getElementById('cms');
       box.innerHTML = a.comments.length
         ? a.comments.map(c => '<div class="comment"><div class="av">' + esc(String(c.n).charAt(0).toUpperCase()) + '</div>'
-            + '<div><div class="nm">' + esc(c.n) + '</div><div class="tx">' + esc(c.t) + '</div></div></div>').join('')
+            + '<div><div class="nm">' + esc(c.n)
+            + (ME && ME.admin && c.id ? '<button class="del" data-cdel="' + esc(c.id) + '" title="Удалить">🗑</button>' : '')
+            + '</div><div class="tx">' + esc(c.t) + '</div></div></div>').join('')
         : '<p style="color:var(--dim);font-size:13px">Пока тихо. Будь первым.</p>';
       document.getElementById('csec').textContent = 'Комментарии · ' + cnt(a);
     };
@@ -871,13 +888,48 @@ button{font-family:inherit;font-size:inherit}
       + '<div class="rule"><span class="n">' + (pro ? 'PRO' : 'FREE') + '</span><div><b>'
       + (pro ? 'Pro включён (демо)' : 'Бесплатная версия')
       + '</b><span>' + (pro ? 'Публикация и экспорт открыты' : 'Создание и использование — без ограничений') + '</span></div></div>'
+      + (ME && ME.admin
+        ? '<div class="rule"><span class="n">★</span><div><b>Режим хозяина</b><span>Можно удалять сообщения и комментарии</span></div></div>'
+        : '<div class="rule"><span class="n">🔑</span><div><b>Хозяин Плеяды</b><span>Код включает удаление сообщений</span></div></div>')
       + '<div class="acts"><button class="btn ghost" id="pn">' + (ME ? 'Сменить имя' : 'Представиться') + '</button>'
+      + (ME && !ME.admin ? '<button class="btn ghost" id="pa">Ввести код хозяина</button>' : '')
       + '<button class="btn" id="pm">' + (pro ? 'Выключить демо' : 'Что даёт Pro') + '</button>'
       + '<button class="btn p" id="ok">Закрыть</button></div>'
     );
     document.getElementById('ok').onclick = closeModal;
     document.getElementById('pm').onclick = () => { closeModal(); openPaywall(null); };
     document.getElementById('pn').onclick = () => { closeModal(); openJoin(null); };
+    const pa = document.getElementById('pa');
+    if (pa) pa.onclick = () => { closeModal(); openAdminLogin(); };
+  }
+
+  function openAdminLogin(){
+    if (!ME) return openJoin(openAdminLogin);
+    openModal(
+      '<h2>Код хозяина</h2>'
+      + '<p>Включает удаление сообщений и комментариев. Детям этот код не давайте.</p>'
+      + '<label>Код</label><input type="password" id="acode" autocomplete="off" placeholder="код">'
+      + '<div class="acts"><button class="btn ghost" id="ac">Отмена</button>'
+      + '<button class="btn p" id="ao">Включить</button></div>'
+    );
+    const inp = document.getElementById('acode');
+    setTimeout(() => inp.focus(), 50);
+    document.getElementById('ac').onclick = closeModal;
+    const go = async () => {
+      const code = inp.value.trim();
+      if (!code) return toast('Введите код');
+      try {
+        await api('/api/admin', { method: 'POST', body: JSON.stringify({ code }) });
+        ME.admin = true;
+        try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch (e) {}
+        closeModal();
+        toast('Режим хозяина включён');
+        if (chatOpen) loadChat();
+        if (panelApp && panelDraw) panelDraw();
+      } catch (e) { toast(e.message); }
+    };
+    document.getElementById('ao').onclick = go;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
   }
 
   /* ---------- пейвол ---------- */
@@ -959,6 +1011,11 @@ button{font-family:inherit;font-size:inherit}
 
   $('#rulesBtn').onclick = openRules;
   $('#meBtn').onclick = openProfile;
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cdel]');
+    if (b && ME && ME.admin && panelApp){ e.preventDefault(); deleteComment(panelApp, b.dataset.cdel); }
+  });
   $('#pubBtn').onclick = openPublish;
 
   document.addEventListener('keydown', e => {
@@ -1014,17 +1071,21 @@ button{font-family:inherit;font-size:inherit}
       '<h2>Как тебя зовут?</h2>'
       + '<p>Имя видно в комментариях и чате. Ни почты, ни пароля, ни телефона.</p>'
       + '<label>Имя</label><input type="text" id="jn" maxlength="24" placeholder="Соня">'
+      + '<label style="margin-top:10px;display:block">Код доступа</label>'
+      + '<input type="text" id="jcode" maxlength="40" placeholder="Спроси у учителя" autocomplete="off">'
       + '<p style="font-size:11.5px;color:var(--dim);margin-top:10px">Имя можно поменять: нажми на кружок справа сверху.</p>'
       + '<div class="acts"><button class="btn ghost" id="jc">Позже</button><button class="btn p" id="jo">Войти</button></div>'
     );
     const input = document.getElementById('jn');
     setTimeout(() => input.focus(), 50);
     document.getElementById('jc').onclick = closeModal;
+    const codeInput = document.getElementById('jcode');
     const go = async () => {
       const name = input.value.trim();
       if (name.length < 2) return toast('Хотя бы две буквы');
+      const code = codeInput ? codeInput.value.trim() : '';
       try {
-        const r = await api('/api/join', { method: 'POST', body: JSON.stringify({ name }) });
+        const r = await api('/api/join', { method: 'POST', body: JSON.stringify({ name, code }) });
         ME = { token: r.token, name: r.name };
         try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch (e) {}
         closeModal();
@@ -1083,9 +1144,28 @@ button{font-family:inherit;font-size:inherit}
     if (m.id){ if (rendered.has(m.id)) return; rendered.add(m.id); }
     const el = document.createElement('div');
     el.className = 'msg' + (mine ? ' mine' : '');
+    if (m.id) el.dataset.id = m.id;
+    const canDel = !!(ME && ME.admin && m.id);
     el.innerHTML = '<div class="nm">' + esc(mine ? 'ты' : (m.name || 'кто-то'))
-      + '<span class="tm">' + chatTime(m.at || Date.now()) + '</span></div>' + esc(m.text);
+      + '<span class="tm">' + chatTime(m.at || Date.now()) + '</span>'
+      + (canDel ? '<button class="del" data-del="' + esc(m.id) + '" title="Удалить">🗑</button>' : '')
+      + '</div>' + esc(m.text);
     box.appendChild(el);
+  }
+
+  async function deleteMsg(id){
+    if (!id) return;
+    try {
+      await api('/api/chat/' + chatRoom + '/' + id, { method: 'DELETE' });
+      dropMsg(id);
+      toast('Удалено');
+    } catch (e) { toast(e.message); }
+  }
+
+  function dropMsg(id){
+    rendered.delete(id); seen.delete(id);
+    const node = document.querySelector('#msgs .msg[data-id="' + id + '"]');
+    if (node) node.remove();
   }
 
   function scrollEnd(){
@@ -1104,6 +1184,11 @@ button{font-family:inherit;font-size:inherit}
       r.messages.forEach(m => { seen.add(m.id); addMsg(m, ME && m.name === ME.name); });
       scrollEnd();
     } catch (e) {
+      if (/код входа/i.test(e.message)){
+        box.innerHTML = '<div class="msg sys">Нужен код доступа</div>';
+        openJoin(() => location.reload());
+        return;
+      }
       box.innerHTML = '<div class="msg sys">Сервер не отвечает</div>';
     }
   }
@@ -1170,11 +1255,24 @@ button{font-family:inherit;font-size:inherit}
         }
       } else if (d.type === 'comment' && panelApp && panelApp.id === d.app){
         if (panelDraw) loadComments(panelApp);
+      } else if (d.type === 'chat-delete'){
+        dropMsg(d.id);
+      } else if (d.type === 'comment-delete' && panelApp && panelApp.id === d.app){
+        panelApp.comments = (panelApp.comments || []).filter(c => c.id !== d.id);
+        if (panelDraw) panelDraw();
+      } else if (d.type === 'app-delete'){
+        const i = APPS.findIndex(a => a.id === d.id);
+        if (i >= 0){ APPS.splice(i, 1); render(); }
       }
     };
   }
 
   function bindChat(){
+    const msgsBox = document.getElementById('msgs');
+    if (msgsBox) msgsBox.addEventListener('click', e => {
+      const b = e.target.closest('[data-del]');
+      if (b){ e.preventDefault(); deleteMsg(b.dataset.del); }
+    });
     document.getElementById('fab').onclick = openChat;
     const ebChat = document.getElementById('ebChat');
     if (ebChat) ebChat.onclick = openChat;
@@ -1273,9 +1371,15 @@ button{font-family:inherit;font-size:inherit}
       if (!h || !h.ok) throw new Error('нет сервера');
       SERVER = true;
       if (ME && ME.token){
-        try { await api('/api/me'); } catch (e) { ME = null; localStorage.removeItem(ME_KEY); }
+        try { const me = await api('/api/me'); ME.admin = !!me.admin; } catch (e) { ME = null; localStorage.removeItem(ME_KEY); }
       }
-      await syncApps();
+      if (h.gate && !ME) setTimeout(() => openJoin(() => location.reload()), 300);
+      try {
+        await syncApps();
+      } catch (e) {
+        if (/код входа/i.test(e.message) && !ME) setTimeout(() => openJoin(() => location.reload()), 200);
+        else throw e;
+      }
       setLive(h.online || 0);
       ensureStream();
       setInterval(async () => {
