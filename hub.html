@@ -127,6 +127,13 @@ button{font-family:inherit;font-size:inherit}
   padding:0 clamp(16px,4vw,44px) 80px}
 @media(max-width:1080px){.feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.feed{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .dock .hintline{display:none}
+  .rooms{padding:6px 10px}
+  .rooms button{padding:6px;font-size:11.5px}
+  .cin{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+body.chat-open .fab{display:none}
 .card{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;
   border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
   cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,background .25s;
@@ -1195,6 +1202,7 @@ button{font-family:inherit;font-size:inherit}
 
   async function openChat(){
     closePanel();
+    document.body.classList.add('chat-open');
     document.getElementById('dock').classList.add('show');
     chatOpen = true;
     unread = 0;
@@ -1212,6 +1220,7 @@ button{font-family:inherit;font-size:inherit}
   }
 
   function closeChat(){
+    document.body.classList.remove('chat-open');
     document.getElementById('dock').classList.remove('show');
     chatOpen = false;
   }
@@ -1372,6 +1381,20 @@ button{font-family:inherit;font-size:inherit}
       SERVER = true;
       if (ME && ME.token){
         try { const me = await api('/api/me'); ME.admin = !!me.admin; } catch (e) { ME = null; localStorage.removeItem(ME_KEY); }
+      }
+      const ownerParam = (new URLSearchParams(location.search).get('owner') || '').trim();
+      if (ownerParam){
+        if (ME){
+          try {
+            await api('/api/admin', { method: 'POST', body: JSON.stringify({ code: ownerParam }) });
+            ME.admin = true;
+            try { localStorage.setItem(ME_KEY, JSON.stringify(ME)); } catch (e) {}
+            toast('Режим хозяина включён');
+            const u = new URL(location.href); u.searchParams.delete('owner'); history.replaceState(null, '', u);
+          } catch (e) { toast(e.message); }
+        } else {
+          setTimeout(() => openJoin(() => location.reload()), 300);
+        }
       }
       if (h.gate && !ME) setTimeout(() => openJoin(() => location.reload()), 300);
       try {

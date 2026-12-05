@@ -23,6 +23,15 @@ const BACKUP_KEY = process.env.BACKUP_KEY || (() => {
 const MAX_BODY = 1.5 * 1024 * 1024;
 
 /* Коды доступа. Пусто — значит выключено (как было до этого). */
+/* Хэш кода хозяина: сам код в репозиторий не попадает, только sha256. */
+const OWNER_HASH = (() => {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'owner.json'), 'utf8'));
+    return String(j.adminHash || '').trim().toLowerCase();
+  } catch (e) { return ''; }
+})();
+const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+
 const JOIN_CODE = process.env.JOIN_CODE || '';
 const ADMIN_CODE = process.env.ADMIN_CODE || '';
 const normCode = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
@@ -237,10 +246,13 @@ async function api(req, res, url) {
   if (p === '/api/admin' && m === 'POST') {
     const u = user(req);
     if (!u) return json(res, 401, { error: 'Сначала представься' });
-    if (!normCode(ADMIN_CODE)) return json(res, 503, { error: 'Код хозяина не задан на сервере' });
+    if (!normCode(ADMIN_CODE) && !OWNER_HASH) return json(res, 503, { error: 'Код хозяина не задан на сервере' });
     if (!allow(u.token, 1000, 8)) return json(res, 429, { error: 'Слишком часто' });
     const body = await readBody(req);
-    if (normCode(body.code) !== normCode(ADMIN_CODE)) return json(res, 403, { error: 'Код не подходит' });
+    const given = normCode(body.code);
+    const ok = (!!normCode(ADMIN_CODE) && given === normCode(ADMIN_CODE))
+      || (!!OWNER_HASH && sha256(given) === OWNER_HASH);
+    if (!ok) return json(res, 403, { error: 'Код не подходит' });
     db.users[u.token].admin = true;
     db.users[u.token].seen = now();
     save();
