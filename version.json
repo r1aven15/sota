@@ -1,8 +1,8 @@
 {
   "app": "НУКЛОН",
-  "version": "0.3.1",
-  "tag": "v0.3.1-android",
-  "apk": "https://github.com/r1aven15/sota/releases/download/v0.3.1-android/nuklon-debug.apk",
+  "version": "0.3.2",
+  "tag": "v0.3.2-android",
+  "apk": "https://github.com/r1aven15/sota/releases/download/v0.3.2-android/nuklon-debug.apk",
   "page": "https://r1aven15.github.io/sota/",
-  "updatedAt": "2026-12-02"
+  "updatedAt": "2026-12-06"
 }
