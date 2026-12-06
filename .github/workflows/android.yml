@@ -51,3 +51,5 @@ jobs:
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 \
             || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes "APK из ${GITHUB_SHA:0:7}"
           gh release upload "${GITHUB_REF_NAME}" nuklon-debug.apk --clobber
+          sha256sum nuklon-debug.apk | awk '{print $1"  nuklon-debug.apk"}' > SHA256SUMS.txt
+          gh release upload "${GITHUB_REF_NAME}" SHA256SUMS.txt --clobber

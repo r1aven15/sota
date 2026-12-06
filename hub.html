@@ -7,6 +7,58 @@
 <meta name="description" content="Приложения, которые люди собрали словами. Смотри, забирай себе, переделывай. Всё бесплатно, продажа — отдельно.">
 <meta name="author" content="r1aven15">
 <meta name="copyright" content="© 2026 НУКЛОН. Все права защищены.">
+
+<!-- НУКЛОН · © 2026 r1aven15 · mark: NK-2026-r1aven15-sota
+     Оригинал: https://r1aven15.github.io/sota — копии на других адресах не запускаются. -->
+<script>
+(function(){
+  var MARK = 'NK-2026-r1aven15-sota';
+  window.NUKLON_MARK = MARK;
+  document.documentElement.setAttribute('data-nuklon', MARK);
+
+  // Свои адреса. Переехали на новый домен — допишите его сюда, иначе он сочтётся копией.
+  var HOSTS = ['r1aven15.github.io', 'sota-production-a0cd0e6b.up.railway.app',
+               'appassets.androidplatform.net', 'localhost', '127.0.0.1', '::1', '[::1]'];
+  function own(h){
+    h = String(h || '').toLowerCase();
+    if (!h) return true;                                   // файл с диска
+    if (HOSTS.indexOf(h) >= 0) return true;
+    return /\.all-hands\.dev$/.test(h) || /\.localhost$/.test(h); // песочница и локальная разработка
+  }
+
+  var copied = !own(location.hostname);
+  if (!copied && window.top !== window && document.referrer) {
+    try { copied = !own(new URL(document.referrer).hostname); } catch (e) {}
+  }
+  if (!copied) return;
+
+  var notice = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;'
+    + 'padding:24px;background:#07080B;color:#EEF0F6;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">'
+    + '<div style="max-width:440px;text-align:center">'
+    + '<div style="font-size:40px">\uD83D\uDD12</div>'
+    + '<h1 style="font-size:22px;margin:14px 0 8px">Это копия НУКЛОНа</h1>'
+    + '<p style="color:#868CA0;margin:0 0 18px">НУКЛОН работает только на своём адресе. '
+    + 'Если вы открыли его где-то ещё — это чужая копия, и данные в ней не ваши.</p>'
+    + '<a href="https://r1aven15.github.io/sota/" style="display:inline-block;padding:12px 20px;'
+    + 'border-radius:12px;background:#FFB020;color:#171325;font-weight:700;text-decoration:none">Открыть оригинал</a>'
+    + '<p style="color:#5D6375;font-size:12px;margin-top:18px">© 2026 НУКЛОН · r1aven15</p>'
+    + '</div></div>';
+
+  var tries = 0;
+  function paint(){
+    if (document.body) {
+      document.body.innerHTML = notice;
+      document.body.style.margin = '0';
+      document.body.style.background = '#07080B';
+      document.body.style.overflow = 'auto';
+    }
+    document.title = 'Копия НУКЛОНа';
+    if (++tries < 24) setTimeout(paint, 250);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint);
+  else paint();
+})();
+</script>
 <link rel="license" href="legal.html">
 <meta name="theme-color" content="#0a0912">
 <link rel="icon" href="icons/icon-192.png">

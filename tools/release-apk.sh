@@ -27,3 +27,12 @@ for f in "$APK:nuklon-debug.apk:application/vnd.android.package-archive" /tmp/SH
 done
 echo "релиз $TAG готов: https://github.com/r1aven15/sota/releases/tag/$TAG"
 echo "проверьте, что sha256 совпадает: $SUM"
+
+# version.json — запасной канал проверки обновлений (GitHub API упирается в лимит)
+VER="$(printf '%s' "$TAG" | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+')"
+python3 "$ROOT/tools/make-version-json.py" "$ROOT/version.json" "$VER" "$TAG"
+if ! git -C "$ROOT" diff --quiet -- version.json; then
+  git -C "$ROOT" add version.json
+  git -C "$ROOT" commit -q -m "version.json: $VER" -m "Co-authored-by: openhands <openhands@all-hands.dev>"
+  git -C "$ROOT" push -q origin main && echo "version.json обновлён и отправлен в main"
+fi

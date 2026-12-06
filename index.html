@@ -5,6 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="author" content="r1aven15">
 <meta name="copyright" content="© 2026 НУКЛОН. Все права защищены.">
+
+<!-- НУКЛОН · © 2026 r1aven15 · mark: NK-2026-r1aven15-sota
+     Оригинал: https://r1aven15.github.io/sota — копии на других адресах не запускаются. -->
+<script>
+(function(){
+  var MARK = 'NK-2026-r1aven15-sota';
+  window.NUKLON_MARK = MARK;
+  document.documentElement.setAttribute('data-nuklon', MARK);
+
+  // Свои адреса. Переехали на новый домен — допишите его сюда, иначе он сочтётся копией.
+  var HOSTS = ['r1aven15.github.io', 'sota-production-a0cd0e6b.up.railway.app',
+               'appassets.androidplatform.net', 'localhost', '127.0.0.1', '::1', '[::1]'];
+  function own(h){
+    h = String(h || '').toLowerCase();
+    if (!h) return true;                                   // файл с диска
+    if (HOSTS.indexOf(h) >= 0) return true;
+    return /\.all-hands\.dev$/.test(h) || /\.localhost$/.test(h); // песочница и локальная разработка
+  }
+
+  var copied = !own(location.hostname);
+  if (!copied && window.top !== window && document.referrer) {
+    try { copied = !own(new URL(document.referrer).hostname); } catch (e) {}
+  }
+  if (!copied) return;
+
+  var notice = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;'
+    + 'padding:24px;background:#07080B;color:#EEF0F6;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif">'
+    + '<div style="max-width:440px;text-align:center">'
+    + '<div style="font-size:40px">\uD83D\uDD12</div>'
+    + '<h1 style="font-size:22px;margin:14px 0 8px">Это копия НУКЛОНа</h1>'
+    + '<p style="color:#868CA0;margin:0 0 18px">НУКЛОН работает только на своём адресе. '
+    + 'Если вы открыли его где-то ещё — это чужая копия, и данные в ней не ваши.</p>'
+    + '<a href="https://r1aven15.github.io/sota/" style="display:inline-block;padding:12px 20px;'
+    + 'border-radius:12px;background:#FFB020;color:#171325;font-weight:700;text-decoration:none">Открыть оригинал</a>'
+    + '<p style="color:#5D6375;font-size:12px;margin-top:18px">© 2026 НУКЛОН · r1aven15</p>'
+    + '</div></div>';
+
+  var tries = 0;
+  function paint(){
+    if (document.body) {
+      document.body.innerHTML = notice;
+      document.body.style.margin = '0';
+      document.body.style.background = '#07080B';
+      document.body.style.overflow = 'auto';
+    }
+    document.title = 'Копия НУКЛОНа';
+    if (++tries < 24) setTimeout(paint, 250);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint);
+  else paint();
+})();
+</script>
 <link rel="license" href="legal.html">
 <meta name="theme-color" content="#07080B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -813,7 +865,7 @@ const isSvgIcon = v => typeof v === 'string' && /^<svg[\s>]/i.test(v.trim()) && 
 const normIcon = (v, fb) => { const s = String(v == null ? '' : v).trim(); if(isSvgIcon(s)) return s.slice(0, 2000); return s.slice(0, 4) || (fb || '🧩'); };
 const iconHTML = (v, fb) => { const s = normIcon(v, fb); return isSvgIcon(s) ? s : esc(s); };
 const iconText = (v, fb) => { const s = String(v == null ? '' : v).trim(); return isSvgIcon(s) ? (fb || '🧩') : (s.slice(0, 4) || (fb || '🧩')); };
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 const APK_URL = 'https://github.com/r1aven15/sota/releases/latest/download/nuklon-debug.apk';
 const REL_API = 'https://api.github.com/repos/r1aven15/sota/releases/latest';
 /* В APK версию знает оболочка, в браузере — константа в этом файле. */
@@ -2540,17 +2592,31 @@ function openSettings(){
   apkCheck.onclick = async () => {
     apkCheck.disabled = true;
     apkCheck.textContent = 'Проверяю…';
+    let latest = '', apk = APK_URL;
     try {
-      const r = await fetch(REL_API, { cache:'no-store' });
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      const rel = await r.json();
-      const m = String(rel.tag_name || '').match(/\d+\.\d+\.\d+/);
-      const latest = m ? m[0] : '';
-      if(latest && cmpVer(latest, apkMine) > 0){
+      // GitHub API знает про теги и файлы, но без токена быстро упирается в лимит,
+      // поэтому запасной путь — version.json рядом со страницей (его пишет релиз).
+      try {
+        const r = await fetch(REL_API, { cache:'no-store' });
+        if(r.ok){
+          const rel = await r.json();
+          const m = String(rel.tag_name || '').match(/\d+\.\d+\.\d+/);
+          if(m) latest = m[0];
+        }
+      } catch(e) {}
+      if(!latest){
+        const r2 = await fetch('version.json?_=' + Date.now(), { cache:'no-store' });
+        if(!r2.ok) throw new Error('HTTP ' + r2.status);
+        const v = await r2.json();
+        latest = String(v.version || '');
+        if(v.apk) apk = v.apk;
+      }
+      if(!latest) throw new Error('пустой ответ');
+      if(cmpVer(latest, apkMine) > 0){
         apkState.textContent = apkBase + ' · вышла ' + latest;
         apkCheck.textContent = 'Обновить до ' + latest;
         apkCheck.disabled = false;
-        apkCheck.onclick = () => window.open(APK_URL, '_blank');
+        apkCheck.onclick = () => window.open(apk, '_blank');
         toast('Есть обновление', 'НУКЛОН ' + latest + ' — скачай APK и поставь поверх', '📱', 6000);
       }else{
         apkState.textContent = apkBase + ' · свежая версия';
